@@ -3,6 +3,7 @@ import { cardsData } from '../data/cards';
 import { enemiesData } from '../data/enemies';
 import { v4 as uuidv4 } from 'uuid';
 import { HAND_SIZE, absorbDamage, attackDamage, enemyAttackDamage, tickDebuffs } from './rules';
+import { channelOrb, evokeOrbs, triggerPassives } from './orbs';
 
 export const GAME_STATE = {
   START: 'start',
@@ -80,7 +81,15 @@ const selectCharacter = (state, characterId) => {
   return {
     ...state,
     selectedCharacterId: characterId,
-    player: { ...character, currentHealth: character.maxHealth, block: 0, vulnerable: 0, weak: 0 },
+    player: {
+      ...character,
+      currentHealth: character.maxHealth,
+      block: 0,
+      vulnerable: 0,
+      weak: 0,
+      orbSlots: character.orbSlots ?? 0,
+      orbs: []
+    },
     deck: character.startingDeck.map((cardId) => ({
       ...cardsData.find((card) => card.id === cardId),
       instanceId: uuidv4()
@@ -126,7 +135,20 @@ const applyCard = (state, card) => {
     player = { ...player, block: player.block + card.value };
   }
 
-  return { player, enemy, messages };
+  const combat = { player, enemy, messages };
+  if (card.effect === 'channel') return channelOrb(combat, card.effectValue);
+  if (card.effect === 'evoke') return evokeOrbs(combat, card.effectValue);
+  return combat;
+};
+
+const withVictoryCheck = (state, next, messages) => {
+  const enemy = next.currentEnemy;
+  if (enemy.currentHealth > 0) return { ...next, combatLog: log(state, ...messages) };
+  return {
+    ...next,
+    gameState: GAME_STATE.VICTORY,
+    combatLog: log(state, ...messages, `戰鬥勝利！擊敗了 ${enemy.name}`)
+  };
 };
 
 const playCard = (state, card) => {
@@ -144,25 +166,25 @@ const playCard = (state, card) => {
     discardPile: [...state.discardPile, card]
   };
 
-  if (enemy.currentHealth <= 0) {
-    return {
-      ...next,
-      gameState: GAME_STATE.VICTORY,
-      combatLog: log(state, ...messages, `戰鬥勝利！擊敗了 ${enemy.name}`)
-    };
-  }
-  return { ...next, combatLog: log(state, ...messages) };
+  return withVictoryCheck(state, next, messages);
 };
 
 const endTurn = (state) => {
   if (!inCombat(state) || !state.isPlayerTurn) return state;
-  return {
+  const { player, enemy, messages } = triggerPassives({
+    player: state.player,
+    enemy: state.currentEnemy,
+    messages: ['玩家結束回合']
+  });
+  const next = {
     ...state,
+    player,
+    currentEnemy: enemy,
     isPlayerTurn: false,
     hand: [],
-    discardPile: [...state.discardPile, ...state.hand],
-    combatLog: log(state, '玩家結束回合')
+    discardPile: [...state.discardPile, ...state.hand]
   };
+  return withVictoryCheck(state, next, messages);
 };
 
 const resolveEnemyIntent = (player, enemy) => {
@@ -187,7 +209,7 @@ const resolveEnemyIntent = (player, enemy) => {
 
 const enemyAction = (state) => {
   if (!inCombat(state) || state.isPlayerTurn) return state;
-  const { player, enemy, message } = resolveEnemyIntent(state.player, state.currentEnemy);
+  const { player, enemy, message } = resolveEnemyIntent(state.player, { ...state.currentEnemy, block: 0 });
   const next = {
     ...state,
     player,
@@ -201,6 +223,7 @@ const startPlayerTurn = (state) => {
   if (!inCombat(state) || state.isPlayerTurn) return state;
   return drawCards({
     ...state,
+    player: { ...state.player, block: 0 },
     currentEnemy: rollIntent(state.currentEnemy),
     energy: state.maxEnergy,
     turn: state.turn + 1,

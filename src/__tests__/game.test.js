@@ -120,21 +120,24 @@ describe('戰鬥', () => {
     expect(cards()).toHaveLength(5);
   });
 
-  test('COMBAT-G1 缺口：未用完的格擋會累積到後續回合', () => {
+  test('COMBAT-10 玩家的格擋在敵人攻擊後保留到敵人回合結束，下個玩家回合開始時清除', () => {
     start('鐵甲戰士', 'jaw_worm', ATTACK);
     roll = BUFF;
     play('防禦'); play('防禦'); play('防禦');
-    endTurn();
+    click('結束回合');
+    wait(1000);
     expect(block('player')).toBe(7);
-    endTurn();
-    expect(block('player')).toBe(7);
+    expect(health('player')).toBe(80);
+    wait(500);
+    expect(block('player')).toBe(0);
   });
 
-  test('COMBAT-G2 缺口：敵人的格擋會一直累積', () => {
+  test('COMBAT-11 敵人的格擋保留到玩家回合，敵人下次行動前清除', () => {
     start('鐵甲戰士', 'jaw_worm', DEFEND);
     endTurn();
+    expect(block('enemy')).toBe(7);
     endTurn();
-    expect(block('enemy')).toBe(14);
+    expect(block('enemy')).toBe(7);
   });
 
   test('COMBAT-8 重擊給予 2 層易傷，易傷期間攻擊傷害 ×1.5 並在敵人回合結束時遞減', () => {
@@ -165,13 +168,25 @@ describe('戰鬥', () => {
     expect(health('player')).toBe(56);
   });
 
-  test('COMBAT-G5 缺口：電擊與二重施法只扣能量', () => {
+  test('COMBAT-12 電擊充能閃電球，二重施法釋放它 2 次各造成 8 點傷害', () => {
     start('故障機器人', 'jaw_worm', ATTACK);
+    expect(document.querySelectorAll('.player-stats .orb.empty')).toHaveLength(3);
     play('電擊');
+    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
     play('二重施法');
     expect(energy()).toBe('1 / 3 能量');
-    expect(health('enemy')).toBe(42);
-    expect(block('player')).toBe(0);
+    expect(health('enemy')).toBe(26);
+    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(0);
+  });
+
+  test('COMBAT-13 閃電球在玩家回合結束時造成 3 點傷害且留在槽位', () => {
+    start('故障機器人', 'jaw_worm', ATTACK);
+    roll = BUFF;
+    play('電擊');
+    click('結束回合');
+    expect(health('enemy')).toBe(39);
+    wait(1500);
+    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
   });
 
   test('COMBAT-G6 缺口：敵人的增益沒有效果', () => {

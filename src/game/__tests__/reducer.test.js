@@ -2,11 +2,11 @@ import { ACTION_TYPES, GAME_STATE, gameReducer, initialState } from '../reducer'
 
 const reduce = (state, ...actions) => actions.reduce(gameReducer, state);
 
-const combat = () => {
+const combat = (character = 'ironclad') => {
   jest.spyOn(Math, 'random').mockReturnValue(0.9);
   return reduce(
     initialState,
-    { type: ACTION_TYPES.SELECT_CHARACTER, payload: 'ironclad' },
+    { type: ACTION_TYPES.SELECT_CHARACTER, payload: character },
     { type: ACTION_TYPES.START_GAME }
   );
 };
@@ -83,5 +83,47 @@ describe('回合流程', () => {
     const lost = reduce(dying, { type: ACTION_TYPES.END_TURN }, { type: ACTION_TYPES.ENEMY_ACTION });
     expect(lost.gameState).toBe(GAME_STATE.GAME_OVER);
     expect(gameReducer(lost, { type: ACTION_TYPES.START_PLAYER_TURN })).toBe(lost);
+  });
+
+  test('START_PLAYER_TURN 清除玩家格擋；ENEMY_ACTION 先清除敵人格擋再行動', () => {
+    const state = combat();
+    const blocked = {
+      ...state,
+      player: { ...state.player, block: 9 },
+      currentEnemy: { ...state.currentEnemy, block: 6, intent: { type: 'defend', value: 5 } },
+    };
+    const afterEnemy = reduce(blocked, { type: ACTION_TYPES.END_TURN }, { type: ACTION_TYPES.ENEMY_ACTION });
+    expect(afterEnemy.currentEnemy.block).toBe(5);
+    expect(afterEnemy.player.block).toBe(9);
+    expect(gameReducer(afterEnemy, { type: ACTION_TYPES.START_PLAYER_TURN }).player.block).toBe(0);
+  });
+});
+
+describe('充能球', () => {
+  test('故障機器人有 3 個充能球槽，其他角色沒有', () => {
+    expect(combat('defect').player).toMatchObject({ orbSlots: 3, orbs: [] });
+    expect(combat('ironclad').player).toMatchObject({ orbSlots: 0, orbs: [] });
+  });
+
+  test('閃電球被動在 END_TURN 擊殺敵人時進入勝利，之後的 ENEMY_ACTION 被忽略', () => {
+    const state = combat('defect');
+    const dying = {
+      ...state,
+      player: { ...state.player, orbs: ['lightning'] },
+      currentEnemy: { ...state.currentEnemy, currentHealth: 3, block: 0 },
+    };
+    const won = gameReducer(dying, { type: ACTION_TYPES.END_TURN });
+    expect(won.gameState).toBe(GAME_STATE.VICTORY);
+    expect(won.currentEnemy.currentHealth).toBe(0);
+    expect(won.combatLog[0].message).toMatch(/戰鬥勝利/);
+    expect(gameReducer(won, { type: ACTION_TYPES.ENEMY_ACTION })).toBe(won);
+  });
+
+  test('球形閃電造成傷害並充能閃電球', () => {
+    const state = combat('defect');
+    const card = { id: 'ballLightning', name: '球形閃電', type: 'attack', energy: 1, value: 7, effect: 'channel', effectValue: 'lightning', instanceId: 'bl' };
+    const next = gameReducer({ ...state, hand: [card] }, { type: ACTION_TYPES.PLAY_CARD, payload: card });
+    expect(next.currentEnemy.currentHealth).toBe(state.currentEnemy.currentHealth - 7);
+    expect(next.player.orbs).toEqual(['lightning']);
   });
 });

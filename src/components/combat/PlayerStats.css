@@ -74,6 +74,31 @@
   font-size: 1.2rem;
 }
 
+.orb-slots {
+  display: flex;
+  gap: 6px;
+}
+
+.orb {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  box-sizing: border-box;
+}
+
+.orb.lightning {
+  background-color: #f1c40f;
+  box-shadow: 0 0 8px rgba(241, 196, 15, 0.7);
+}
+
+.orb.empty {
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+}
+
 @media (max-width: 600px) {
   .player-stats {
     flex-direction: column;
