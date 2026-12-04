@@ -113,3 +113,32 @@
     padding: 10px;
   }
 }
+
+@media (max-width: 480px) {
+  .combat-header,
+  .player-area,
+  .enemy-area,
+  .hand-container {
+    padding: 8px;
+  }
+
+  .hand-container {
+    min-height: 0;
+  }
+
+  .actions-container {
+    padding: 0;
+  }
+
+  .actions-container .end-turn-button {
+    flex: 1;
+  }
+
+  .player-info,
+  .enemy-info,
+  .player-details,
+  .enemy-details {
+    flex: 1;
+    width: 100%;
+  }
+}

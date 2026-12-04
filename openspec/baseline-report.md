@@ -1,8 +1,8 @@
 # 殺戮尖塔現況基線
 
-程式基準 `f5165df`，驗證日期 2026-12-05。產品程式碼沒有修改。
+初次基線以 `f5165df` 建立；2026-12-05 修正乾淨安裝、重開白屏、多抽牌、易傷虛弱與手機過寬後重新驗證。
 
-**查過的位置都沒有可用的線上版。本機可以玩完一場戰鬥，但沒有後續關卡；失敗後立刻重新開始，可能整頁空白。**
+**查過的位置都沒有可用的線上版。本機可以玩完一場戰鬥並重新開始，但沒有後續關卡。**
 
 ## 來源與部署
 
@@ -53,16 +53,17 @@
 | 檢查 | 結果 |
 |---|---|
 | OpenSpec 嚴格驗證 | ✅ 3 份通過 |
-| 自動測試 | ✅ 23 條通過，其中 10 條重現缺口 |
-| 建置，指定 TypeScript 4.9.5 | ✅ 成功，有一個未使用變數的警告 |
-| 建置，照部署流程全新安裝 | ❌ 取得 TypeScript 7.0.2，建置失敗 |
-| Chrome：三個角色各玩一場 | ✅ 兩勝一敗，都有結算 |
-| Chrome：失敗後立刻重新開始 | ❌ 整頁空白（FLOW-G2） |
-| Chrome：敵人行動後立刻結束回合 | ❌ 下一輪有 10 張手牌（FLOW-G1） |
-| Chrome：375px 手機寬度 | ❌ 需要橫向捲動；連點兩下可以出牌 |
-| `npm audit --omit=dev` | ❌ 30 個弱點（1 嚴重、17 高、3 中、9 低），含建置工具 `react-scripts` 的依賴 |
+| 自動測試 | ✅ 46 條通過，其中 6 條重現仍未修的缺口 |
+| 新測試能抓到舊錯誤 | ✅ 換回舊的 `GameContext.js` 後 COMBAT-8、COMBAT-9、FLOW-5、FLOW-6 失敗 |
+| 乾淨安裝：刪 `node_modules` 後 `npm ci` | ✅ 安裝到 TypeScript 4.9.5 |
+| 建置 `CI=true npm run build` | ✅ 成功，沒有警告 |
+| Chromium 375px：鐵甲戰士打到勝利 | ✅ 每回合手牌最多 5 張，重擊後顯示易傷，敵人回合強按結束回合無效 |
+| Chromium 375px：靜默獵手打到失敗 | ✅ 制敵後意圖 11→8，實際扣 8 血，虛弱於敵人回合後消失 |
+| Chromium：失敗後立刻重新開始 | ✅ 回到選角，新局 5 張手牌、滿血，沒有 console 錯誤 |
+| Chromium 正式建置檔：320～1440px 七種寬度各打完一場並繼續 | ✅ 沒有橫向捲動，手牌最多 5 張，沒有 console 錯誤；桌面保留扇形手牌與原本的畫面寬度上限 |
+| `npm audit --omit=dev` | ❌ 未處理；弱點來自建置工具 `react-scripts` 的依賴 |
 
-Chrome 測的是 `gh-pages` 上的部署檔，在本機開啟。
+Chromium 測了本機開發伺服器與 `npm run build` 的正式建置檔。
 
 名稱含「缺口」的測試斷言目前的錯誤行為；通過代表錯誤仍在，修正後要改寫。完整缺口在各份 spec。
 
@@ -71,19 +72,19 @@ Chrome 測的是 `gh-pages` 上的部署檔，在本機開啟。
 在 Git Bash 執行：
 
 ```bash
-npm install --no-package-lock --no-save --no-audit --no-fund typescript@4.9.5
-CI=true npm test
-CI=false npm run build
+npm ci
+CI=true npm test -- --watchAll=false
+CI=true npm run build
 npx -y @fission-ai/openspec@2.3.0 validate --specs --strict --no-interactive
 ```
 
-repo 沒有 `.gitignore`，提交時不要加入 `node_modules/` 與 `build/`。
+`.gitignore` 已排除 `node_modules/` 與 `build/`。
 
 ## 安全操作
 
 - 遊戲不連後端，測試與本機遊玩都不會寫入正式資料。
 - `npm run deploy` 會發佈到 `gh-pages`。
-- push 到 `main` 會觸發部署流程。以目前的相依套件，預期會停在建置失敗；修好後就會發佈。
+- push 到 `main` 會觸發部署流程並發佈。pull request 只跑 `.github/workflows/ci.yml`，不發佈。
 
 本次未附資料庫截圖，原因：本專案沒有資料庫。
 

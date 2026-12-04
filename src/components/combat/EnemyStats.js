@@ -1,8 +1,14 @@
 import React from 'react';
 import HealthBar from './HealthBar';
+import { enemyAttackDamage } from '../../game/rules';
 import './EnemyStats.css';
 
-const EnemyStats = ({ enemy }) => {
+const DEBUFFS = [
+  { key: 'vulnerable', icon: '💔', label: '易傷' },
+  { key: 'weak', icon: '🥀', label: '虛弱' }
+];
+
+const EnemyStats = ({ enemy, player }) => {
   if (!enemy) return null;
 
   // 渲染敵人意圖
@@ -17,7 +23,7 @@ const EnemyStats = ({ enemy }) => {
       case 'attack':
         intentClass = 'attack';
         intentIcon = '⚔️';
-        intentText = `攻擊 ${enemy.intent.value}`;
+        intentText = `攻擊 ${enemyAttackDamage(enemy, player)}`;
         break;
       case 'defend':
         intentClass = 'defend';
@@ -84,7 +90,13 @@ const EnemyStats = ({ enemy }) => {
           </div>
         )}
         
-        {/* 其他敵人狀態效果將在這裡添加 */}
+        {DEBUFFS.filter(({ key }) => enemy[key] > 0).map(({ key, icon, label }) => (
+          <div key={key} className={`status-effect ${key}`} title={`${label} ${enemy[key]} 層`}>
+            <div className="effect-icon">{icon}</div>
+            <span className="effect-label">{label}</span>
+            <span className="effect-value">{enemy[key]}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

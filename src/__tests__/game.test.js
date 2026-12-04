@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from '../App';
-import { GameProvider } from '../contexts/GameContext';
+import { GameProvider, useGameContext } from '../contexts/GameContext';
 import { enemiesData } from '../data/enemies';
 
 const ATTACK = 0;
@@ -16,6 +16,7 @@ const cards = () => [...document.querySelectorAll('.card')];
 const cardNames = () => cards().map((c) => c.querySelector('.card-name').textContent);
 const health = (who) => Number(document.querySelector(`.health-bar.${who} .health-text`).textContent.split(' / ')[0]);
 const block = (who) => Number(document.querySelector(`.${who}-stats .status-effect.block .effect-value`)?.textContent ?? 0);
+const debuff = (who, key) => Number(document.querySelector(`.${who}-stats .status-effect.${key} .effect-value`)?.textContent ?? 0);
 const energy = () => document.querySelector('.energy-text').textContent;
 const turn = () => document.querySelector('.turn-value').textContent;
 const click = (text) => fireEvent.click(screen.getByText(text));
@@ -136,21 +137,32 @@ describe('戰鬥', () => {
     expect(block('enemy')).toBe(14);
   });
 
-  test('COMBAT-G3 缺口：重擊的易傷沒有效果', () => {
+  test('COMBAT-8 重擊給予 2 層易傷，易傷期間攻擊傷害 ×1.5 並在敵人回合結束時遞減', () => {
     start('鐵甲戰士', 'jaw_worm', ATTACK);
     roll = BUFF;
     play('重擊');
     expect(health('enemy')).toBe(34);
+    expect(debuff('enemy', 'vulnerable')).toBe(2);
     endTurn();
+    expect(debuff('enemy', 'vulnerable')).toBe(1);
     play('打擊');
-    expect(health('enemy')).toBe(28);
+    expect(health('enemy')).toBe(25);
+    endTurn();
+    expect(debuff('enemy', 'vulnerable')).toBe(0);
+    expect(document.querySelector('.enemy-stats .status-effect.vulnerable')).toBeNull();
   });
 
-  test('COMBAT-G4 缺口：制敵的虛弱沒有效果', () => {
+  test('COMBAT-9 制敵給予 1 層虛弱，敵人攻擊傷害 ×0.75 且意圖顯示調整後數值', () => {
     start('沉默獵手', 'jaw_worm', ATTACK);
+    expect(screen.getByText('攻擊 8')).toBeInTheDocument();
     play('制敵');
+    expect(debuff('enemy', 'weak')).toBe(1);
+    expect(screen.getByText('攻擊 6')).toBeInTheDocument();
     endTurn();
-    expect(health('player')).toBe(62);
+    expect(health('player')).toBe(64);
+    expect(debuff('enemy', 'weak')).toBe(0);
+    endTurn();
+    expect(health('player')).toBe(56);
   });
 
   test('COMBAT-G5 缺口：電擊與二重施法只扣能量', () => {
@@ -218,26 +230,54 @@ describe('流程', () => {
     expect(health('enemy')).toBe(36);
   });
 
-  test('FLOW-G1 缺口：敵人行動後立刻結束回合，下一輪會有 10 張手牌', () => {
+  test('FLOW-5 敵人行動後到玩家回合開始前，結束回合按鈕維持停用，下一輪剛好 5 張手牌', () => {
     start('鐵甲戰士', 'jaw_worm', BUFF);
     click('結束回合');
     wait(1000);
+    expect(turn()).toBe('敵人');
+    expect(screen.getByText('結束回合')).toBeDisabled();
     click('結束回合');
     wait(500);
-    expect(turn()).toBe('敵人');
-    expect(cards()).toHaveLength(5);
-    wait(1000);
     expect(turn()).toBe('玩家');
-    expect(cards()).toHaveLength(10);
+    expect(cards()).toHaveLength(5);
+    wait(1500);
+    expect(turn()).toBe('玩家');
+    expect(cards()).toHaveLength(5);
   });
 
-  test('FLOW-G2 缺口：失敗後 500ms 內重新開始，可能整個畫面當掉', () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+  test('FLOW-5 同一次事件內連呼叫兩次結束回合，敵人只行動一次', () => {
+    let ctx;
+    const Probe = () => { ctx = useGameContext(); return null; };
+    render(<GameProvider><Probe /><App /></GameProvider>);
+    click('鐵甲戰士');
+    queue = [(enemiesData.findIndex((e) => e.id === 'jaw_worm') + 0.5) / enemiesData.length];
+    roll = ATTACK;
+    click('開始冒險');
+    const damage = ctx.currentEnemy.intent.value;
+    const { endTurn: end } = ctx;
+    act(() => { end(); end(); });
+    wait(1500);
+    expect(health('player')).toBe(80 - damage);
+    expect(turn()).toBe('玩家');
+    expect(cards()).toHaveLength(5);
+  });
+
+  test('FLOW-6 失敗後立刻重新開始不會白屏，再開新局一切正常', () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
     start('鐵甲戰士', 'jaw_worm', ATTACK);
     lose();
     click('重新開始');
-    expect(() => wait(500)).toThrow(/damage/);
-    expect(document.querySelector('.app')).toBeNull();
+    wait(2000);
+    expect(document.querySelector('.app')).not.toBeNull();
+    expect(screen.getByText('選擇你的角色')).toBeInTheDocument();
+    click('沉默獵手');
+    click('開始冒險');
+    wait(2000);
+    expect(health('player')).toBe(70);
+    expect(turn()).toBe('玩家');
+    expect(cards()).toHaveLength(5);
+    const crashes = errors.mock.calls.filter(([m]) => !String(m).includes('ReactDOMTestUtils.act'));
+    expect(crashes).toEqual([]);
   });
 
   test('FLOW-G3 缺口：勝利後的獎勵沒有發放，繼續冒險會回到選角', () => {

@@ -150,3 +150,26 @@
     font-size: 0.75rem;
   }
 }
+@media (max-width: 480px) {
+  .card {
+    width: 100px;
+    height: 150px;
+  }
+
+  .card-header {
+    padding: 4px 6px;
+  }
+
+  .card-name {
+    font-size: 0.8rem;
+    max-width: 60px;
+  }
+
+  .card-body {
+    padding: 6px;
+  }
+
+  .card-description {
+    font-size: 0.7rem;
+  }
+}
