@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from '../App';
 import { GameProvider, useGameContext } from '../contexts/GameContext';
-import { enemiesData } from '../data/enemies';
+import { firstCombatEnemies } from '../data/enemies';
 
 const ATTACK = 0;
 const DEFEND = 0.5;
@@ -16,6 +16,7 @@ const cards = () => [...document.querySelectorAll('.card')];
 const cardNames = () => cards().map((c) => c.querySelector('.card-name').textContent);
 const health = (who) => Number(document.querySelector(`.health-bar.${who} .health-text`).textContent.split(' / ')[0]);
 const block = (who) => Number(document.querySelector(`.${who}-stats .status-effect.block .effect-value`)?.textContent ?? 0);
+const enemyPick = (enemyId) => (firstCombatEnemies.findIndex((e) => e.id === enemyId) + 0.5) / firstCombatEnemies.length;
 const debuff = (who, key) => Number(document.querySelector(`.${who}-stats .status-effect.${key} .effect-value`)?.textContent ?? 0);
 const energy = () => document.querySelector('.energy-text').textContent;
 const turn = () => document.querySelector('.turn-value').textContent;
@@ -38,7 +39,7 @@ const endTurn = () => {
 const start = (character, enemyId, intent) => {
   render(<GameProvider><App /></GameProvider>);
   click(character);
-  queue = [(enemiesData.findIndex((e) => e.id === enemyId) + 0.5) / enemiesData.length];
+  queue = [enemyPick(enemyId)];
   roll = intent;
   click('開始冒險');
 };
@@ -189,12 +190,15 @@ describe('戰鬥', () => {
     expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
   });
 
-  test('COMBAT-G6 缺口：敵人的增益沒有效果', () => {
+  test('COMBAT-14 敵人增益獲得 2 點力量，之後每次攻擊多 2 點傷害', () => {
     start('鐵甲戰士', 'jaw_worm', BUFF);
     roll = ATTACK;
     endTurn();
-    expect(screen.getByText('攻擊 8')).toBeInTheDocument();
+    expect(debuff('enemy', 'strength')).toBe(2);
+    expect(screen.getByText('攻擊 10')).toBeInTheDocument();
     expect(health('player')).toBe(80);
+    endTurn();
+    expect(health('player')).toBe(70);
   });
 });
 
@@ -243,6 +247,8 @@ describe('流程', () => {
     expect(health('enemy')).toBe(42);
     play('打擊', 299);
     expect(health('enemy')).toBe(36);
+    play('打擊', 0);
+    expect(health('enemy')).toBe(30);
   });
 
   test('FLOW-5 敵人行動後到玩家回合開始前，結束回合按鈕維持停用，下一輪剛好 5 張手牌', () => {
@@ -265,7 +271,7 @@ describe('流程', () => {
     const Probe = () => { ctx = useGameContext(); return null; };
     render(<GameProvider><Probe /><App /></GameProvider>);
     click('鐵甲戰士');
-    queue = [(enemiesData.findIndex((e) => e.id === 'jaw_worm') + 0.5) / enemiesData.length];
+    queue = [enemyPick('jaw_worm')];
     roll = ATTACK;
     click('開始冒險');
     const damage = ctx.currentEnemy.intent.value;
@@ -305,9 +311,13 @@ describe('流程', () => {
     expect(screen.getByText('開始冒險')).toBeDisabled();
   });
 
-  test('FLOW-G4 缺口：第一場就可能遇到 BOSS', () => {
-    start('鐵甲戰士', 'hexaghost', BUFF);
-    expect(screen.getByText('BOSS')).toBeInTheDocument();
-    expect(health('enemy')).toBe(250);
+  test.each([0, 0.999])('FLOW-8 第一場只從普通敵人挑選（亂數 %f）', (pick) => {
+    render(<GameProvider><App /></GameProvider>);
+    click('鐵甲戰士');
+    queue = [pick];
+    roll = BUFF;
+    click('開始冒險');
+    expect(screen.queryByText('BOSS')).not.toBeInTheDocument();
+    expect(screen.queryByText('精英')).not.toBeInTheDocument();
   });
 });

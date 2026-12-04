@@ -1,8 +1,8 @@
 import { charactersData } from '../data/characters';
 import { cardsData } from '../data/cards';
-import { enemiesData } from '../data/enemies';
+import { firstCombatEnemies } from '../data/enemies';
 import { v4 as uuidv4 } from 'uuid';
-import { HAND_SIZE, absorbDamage, attackDamage, enemyAttackDamage, tickDebuffs } from './rules';
+import { ENEMY_BUFF_STRENGTH, HAND_SIZE, absorbDamage, attackDamage, enemyAttackDamage, tickDebuffs } from './rules';
 import { channelOrb, evokeOrbs, triggerPassives } from './orbs';
 
 export const GAME_STATE = {
@@ -99,9 +99,9 @@ const selectCharacter = (state, characterId) => {
 
 const startGame = (state) => {
   if (!state.player) return state;
-  const picked = enemiesData[Math.floor(Math.random() * enemiesData.length)];
+  const picked = firstCombatEnemies[Math.floor(Math.random() * firstCombatEnemies.length)];
   const drawPile = shuffle(state.deck);
-  const enemy = rollIntent({ ...picked, block: 0, vulnerable: 0, weak: 0 });
+  const enemy = rollIntent({ ...picked, block: 0, vulnerable: 0, weak: 0, strength: 0 });
 
   return drawCards({
     ...state,
@@ -201,7 +201,11 @@ const resolveEnemyIntent = (player, enemy) => {
     case 'defend':
       return { player, enemy: { ...enemy, block: enemy.block + intent.value }, message: `敵人獲得 ${intent.value} 點格擋` };
     case 'buff':
-      return { player, enemy, message: '敵人使用了增益效果' };
+      return {
+        player,
+        enemy: { ...enemy, strength: (enemy.strength ?? 0) + ENEMY_BUFF_STRENGTH },
+        message: `敵人獲得 ${ENEMY_BUFF_STRENGTH} 點力量`
+      };
     default:
       return { player, enemy, message: '敵人什麼都沒做' };
   }

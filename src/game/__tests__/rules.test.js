@@ -9,6 +9,8 @@ describe('attackDamage', () => {
     [11, { weak: 1 }, {}, 8],
     [10, { weak: 1 }, { vulnerable: 1 }, 11],
     [6, { weak: 0 }, { vulnerable: 0 }, 6],
+    [8, { strength: 2 }, {}, 10],
+    [8, { strength: 2, weak: 1 }, { vulnerable: 1 }, 11],
   ])('基礎 %i、攻擊者 %j、目標 %j → %i', (base, attacker, target, expected) => {
     expect(attackDamage(base, attacker, target)).toBe(expected);
   });

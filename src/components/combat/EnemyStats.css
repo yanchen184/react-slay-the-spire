@@ -90,6 +90,11 @@
   color: white;
 }
 
+.status-effect.strength {
+  background-color: #d35400;
+  color: white;
+}
+
 .status-effect.weak {
   background-color: #7f8c8d;
   color: white;

@@ -90,6 +90,14 @@ const EnemyStats = ({ enemy, player }) => {
           </div>
         )}
         
+        {enemy.strength > 0 && (
+          <div className="status-effect strength" title={`力量 ${enemy.strength}`}>
+            <div className="effect-icon">💪</div>
+            <span className="effect-label">力量</span>
+            <span className="effect-value">{enemy.strength}</span>
+          </div>
+        )}
+
         {DEBUFFS.filter(({ key }) => enemy[key] > 0).map(({ key, icon, label }) => (
           <div key={key} className={`status-effect ${key}`} title={`${label} ${enemy[key]} 層`}>
             <div className="effect-icon">{icon}</div>

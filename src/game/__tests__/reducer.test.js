@@ -99,6 +99,30 @@ describe('回合流程', () => {
   });
 });
 
+describe('敵人增益與首場敵人', () => {
+  test('增益讓敵人獲得 2 點力量並累加，攻擊傷害隨之提高', () => {
+    const state = combat();
+    const buffing = { ...state, currentEnemy: { ...state.currentEnemy, strength: 2, intent: { type: 'buff', value: 0 } } };
+    const buffed = reduce(buffing, { type: ACTION_TYPES.END_TURN }, { type: ACTION_TYPES.ENEMY_ACTION });
+    expect(buffed.currentEnemy.strength).toBe(4);
+    expect(buffed.combatLog[0].message).toBe('敵人獲得 2 點力量');
+
+    const attacking = { ...buffed, currentEnemy: { ...buffed.currentEnemy, intent: { type: 'attack', value: 8 } } };
+    const hit = gameReducer(attacking, { type: ACTION_TYPES.ENEMY_ACTION });
+    expect(hit.player.currentHealth).toBe(buffed.player.currentHealth - 12);
+  });
+
+  test.each([0, 0.3, 0.6, 0.999])('開局亂數 %f 都選到普通敵人且力量為 0', (pick) => {
+    jest.spyOn(Math, 'random').mockReturnValueOnce(pick).mockReturnValue(0.9);
+    const state = reduce(
+      initialState,
+      { type: ACTION_TYPES.SELECT_CHARACTER, payload: 'ironclad' },
+      { type: ACTION_TYPES.START_GAME }
+    );
+    expect(state.currentEnemy).toMatchObject({ difficulty: 'easy', strength: 0 });
+  });
+});
+
 describe('充能球', () => {
   test('故障機器人有 3 個充能球槽，其他角色沒有', () => {
     expect(combat('defect').player).toMatchObject({ orbSlots: 3, orbs: [] });
