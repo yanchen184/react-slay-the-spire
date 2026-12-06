@@ -100,6 +100,11 @@
   color: white;
 }
 
+.status-effect.poison {
+  background-color: #27ae60;
+  color: white;
+}
+
 .effect-label {
   margin-right: 4px;
   font-size: 0.8rem;

@@ -57,6 +57,12 @@ const PlayerStats = ({ player }) => {
             <span className="effect-value">{player.block}</span>
           </div>
         )}
+        {player.strength > 0 && (
+          <div className="status-effect strength" title={`力量 ${player.strength}`}>
+            <div className="effect-icon">💪</div>
+            <span className="effect-value">{player.strength}</span>
+          </div>
+        )}
       </div>
 
       {player.orbSlots > 0 && <OrbSlots orbs={player.orbs ?? []} slots={player.orbSlots} />}

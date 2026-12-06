@@ -301,14 +301,59 @@ describe('流程', () => {
     expect(crashes).toEqual([]);
   });
 
-  test('FLOW-G3 缺口：勝利後的獎勵沒有發放，繼續冒險會回到選角', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
+  const startWithProbe = (character, enemyId, intent) => {
+    let ctx;
+    const Probe = () => { ctx = useGameContext(); return null; };
+    render(<GameProvider><Probe /><App /></GameProvider>);
+    click(character);
+    queue = [enemyPick(enemyId)];
+    roll = intent;
+    click('開始冒險');
+    return () => ctx;
+  };
+
+  test('FLOW-9 勝利發放 25 金幣並可從本角色卡牌選 1 張加入牌組', () => {
+    const ctx = startWithProbe('鐵甲戰士', 'jaw_worm', BUFF);
     win();
-    expect(screen.getByText('25 金幣')).toBeInTheDocument();
-    expect(screen.getByText('獲得新卡牌')).toBeInTheDocument();
+    expect(screen.getByText('+25 金幣')).toBeInTheDocument();
+    expect(screen.getByText('目前金幣：25')).toBeInTheDocument();
+    const choices = screen.getAllByRole('button').filter((b) => b.classList.contains('reward-card'));
+    expect(choices.map((b) => b.querySelector('.reward-card-name').textContent)).toEqual(['憤怒', '肉體撞擊', '燃燒']);
+
+    click('燃燒');
+    expect(screen.getByText('已加入牌組：燃燒')).toBeInTheDocument();
+    choices.forEach((b) => expect(b).toBeDisabled());
+    expect(ctx().deck).toHaveLength(11);
+    expect(ctx().deck.filter((c) => c.id === 'inflame')).toHaveLength(1);
+  });
+
+  test('FLOW-10 繼續冒險進入第 2 層，保留生命值、金幣與牌組，再勝利累加金幣', () => {
+    const ctx = startWithProbe('鐵甲戰士', 'jaw_worm', BUFF);
+    win();
+    click('憤怒');
+    const hp = ctx().player.currentHealth;
+    queue = [enemyPick('cultist')];
     click('繼續冒險');
-    expect(screen.getByText('選擇你的角色')).toBeInTheDocument();
-    expect(screen.getByText('開始冒險')).toBeDisabled();
+    expect(screen.getByText('第 2 層')).toBeInTheDocument();
+    expect(screen.getByText('💰 25')).toBeInTheDocument();
+    expect(screen.getByText('邪教徒')).toBeInTheDocument();
+    expect(health('player')).toBe(hp);
+    expect(turn()).toBe('玩家');
+    expect(cards()).toHaveLength(5);
+    expect(ctx().deck.map((c) => c.id)).toContain('anger');
+
+    win();
+    expect(screen.getByText('你擊敗了 邪教徒！')).toBeInTheDocument();
+    expect(screen.getByText('目前金幣：50')).toBeInTheDocument();
+  });
+
+  test('FLOW-11 不選卡直接繼續冒險等於略過，牌組不變', () => {
+    const ctx = startWithProbe('沉默獵手', 'jaw_worm', BUFF);
+    win();
+    const deckSize = ctx().deck.length;
+    click('繼續冒險');
+    expect(screen.getByText('第 2 層')).toBeInTheDocument();
+    expect(ctx().deck).toHaveLength(deckSize);
   });
 
   test.each([0, 0.999])('FLOW-8 第一場只從普通敵人挑選（亂數 %f）', (pick) => {

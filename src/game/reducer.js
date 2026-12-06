@@ -2,8 +2,10 @@ import { charactersData } from '../data/characters';
 import { cardsData } from '../data/cards';
 import { firstCombatEnemies } from '../data/enemies';
 import { v4 as uuidv4 } from 'uuid';
-import { ENEMY_BUFF_STRENGTH, HAND_SIZE, absorbDamage, attackDamage, enemyAttackDamage, tickDebuffs } from './rules';
-import { channelOrb, evokeOrbs, triggerPassives } from './orbs';
+import { ENEMY_BUFF_STRENGTH, HAND_SIZE, absorbDamage, enemyAttackDamage, tickDebuffs } from './rules';
+import { triggerPassives } from './orbs';
+import { applyCard, triggerPoison } from './cardEffects';
+import { createReward } from './rewards';
 
 export const GAME_STATE = {
   START: 'start',
@@ -19,7 +21,9 @@ export const ACTION_TYPES = {
   PLAY_CARD: 'PLAY_CARD',
   END_TURN: 'END_TURN',
   ENEMY_ACTION: 'ENEMY_ACTION',
-  START_PLAYER_TURN: 'START_PLAYER_TURN'
+  START_PLAYER_TURN: 'START_PLAYER_TURN',
+  CHOOSE_REWARD_CARD: 'CHOOSE_REWARD_CARD',
+  CONTINUE_ADVENTURE: 'CONTINUE_ADVENTURE'
 };
 
 export const initialState = {
@@ -35,7 +39,10 @@ export const initialState = {
   currentEnemy: null,
   turn: 0,
   isPlayerTurn: true,
-  combatLog: []
+  combatLog: [],
+  floor: 0,
+  gold: 0,
+  reward: null
 };
 
 const shuffle = (cards) => [...cards].sort(() => Math.random() - 0.5);
@@ -75,6 +82,11 @@ const drawCards = (state, count) => {
 
 const inCombat = (state) => state.gameState === GAME_STATE.COMBAT && state.currentEnemy !== null;
 
+const createCardInstance = (cardId) => ({
+  ...cardsData.find((card) => card.id === cardId),
+  instanceId: uuidv4()
+});
+
 const selectCharacter = (state, characterId) => {
   const character = charactersData.find((c) => c.id === characterId);
   if (!character) return state;
@@ -87,25 +99,25 @@ const selectCharacter = (state, characterId) => {
       block: 0,
       vulnerable: 0,
       weak: 0,
+      strength: 0,
+      drawNextTurn: 0,
       orbSlots: character.orbSlots ?? 0,
       orbs: []
     },
-    deck: character.startingDeck.map((cardId) => ({
-      ...cardsData.find((card) => card.id === cardId),
-      instanceId: uuidv4()
-    }))
+    deck: character.startingDeck.map(createCardInstance)
   };
 };
 
-const startGame = (state) => {
-  if (!state.player) return state;
+// 每場戰鬥重設格擋、狀態、力量與充能球；生命值沿用上一場。
+const startCombat = (state, floor) => {
   const picked = firstCombatEnemies[Math.floor(Math.random() * firstCombatEnemies.length)];
   const drawPile = shuffle(state.deck);
-  const enemy = rollIntent({ ...picked, block: 0, vulnerable: 0, weak: 0, strength: 0 });
+  const enemy = rollIntent({ ...picked, block: 0, vulnerable: 0, weak: 0, poison: 0, strength: 0 });
 
   return drawCards({
     ...state,
     gameState: GAME_STATE.COMBAT,
+    player: { ...state.player, block: 0, vulnerable: 0, weak: 0, strength: 0, drawNextTurn: 0, orbs: [] },
     currentEnemy: enemy,
     drawPile,
     hand: [],
@@ -113,40 +125,26 @@ const startGame = (state) => {
     energy: state.maxEnergy,
     turn: 1,
     isPlayerTurn: true,
-    combatLog: [{ message: `戰鬥開始！對戰 ${enemy.name}`, timestamp: Date.now() }]
+    floor,
+    reward: null,
+    combatLog: [{ message: `第 ${floor} 層戰鬥開始！對戰 ${enemy.name}`, timestamp: Date.now() }]
   }, HAND_SIZE);
 };
 
-const addDebuff = (enemy, card, key, label, messages) => {
-  if (card.effect !== key) return enemy;
-  messages.push(`${enemy.name} 獲得 ${card.effectValue} 層${label}`);
-  return { ...enemy, [key]: (enemy[key] ?? 0) + card.effectValue };
-};
-
-const applyCard = (state, card) => {
-  let { player, currentEnemy: enemy } = state;
-  const messages = [`玩家使用了 ${card.name}`];
-
-  if (card.type === 'attack') {
-    enemy = absorbDamage(enemy, attackDamage(card.value, player, enemy));
-    enemy = addDebuff(enemy, card, 'vulnerable', '易傷', messages);
-    enemy = addDebuff(enemy, card, 'weak', '虛弱', messages);
-  } else if (card.effect === 'block') {
-    player = { ...player, block: player.block + card.value };
-  }
-
-  const combat = { player, enemy, messages };
-  if (card.effect === 'channel') return channelOrb(combat, card.effectValue);
-  if (card.effect === 'evoke') return evokeOrbs(combat, card.effectValue);
-  return combat;
+const startGame = (state) => {
+  if (!state.player) return state;
+  return startCombat({ ...state, gold: 0 }, 1);
 };
 
 const withVictoryCheck = (state, next, messages) => {
   const enemy = next.currentEnemy;
   if (enemy.currentHealth > 0) return { ...next, combatLog: log(state, ...messages) };
+  const reward = createReward(next.player);
   return {
     ...next,
     gameState: GAME_STATE.VICTORY,
+    gold: next.gold + reward.gold,
+    reward,
     combatLog: log(state, ...messages, `戰鬥勝利！擊敗了 ${enemy.name}`)
   };
 };
@@ -156,14 +154,16 @@ const playCard = (state, card) => {
   if (!state.hand.some((c) => c.instanceId === card.instanceId)) return state;
   if (state.energy < card.energy) return state;
 
-  const { player, enemy, messages } = applyCard(state, card);
+  const { player, enemy, messages } = applyCard(state.player, state.currentEnemy, card);
+  const copy = card.effect === 'copy' ? [{ ...card, instanceId: uuidv4() }] : [];
+  const played = card.type === 'power' ? [] : [card];
   const next = {
     ...state,
     player,
     currentEnemy: enemy,
     hand: state.hand.filter((c) => c.instanceId !== card.instanceId),
     energy: state.energy - card.energy,
-    discardPile: [...state.discardPile, card]
+    discardPile: [...state.discardPile, ...played, ...copy]
   };
 
   return withVictoryCheck(state, next, messages);
@@ -213,12 +213,16 @@ const resolveEnemyIntent = (player, enemy) => {
 
 const enemyAction = (state) => {
   if (!inCombat(state) || state.isPlayerTurn) return state;
-  const { player, enemy, message } = resolveEnemyIntent(state.player, { ...state.currentEnemy, block: 0 });
+  const poisoned = triggerPoison({ ...state.currentEnemy, block: 0 });
+  if (poisoned.enemy.currentHealth <= 0) {
+    return withVictoryCheck(state, { ...state, currentEnemy: poisoned.enemy }, poisoned.messages);
+  }
+  const { player, enemy, message } = resolveEnemyIntent(state.player, poisoned.enemy);
   const next = {
     ...state,
     player,
     currentEnemy: tickDebuffs(enemy),
-    combatLog: log(state, message)
+    combatLog: log(state, ...poisoned.messages, message)
   };
   return player.currentHealth <= 0 ? { ...next, gameState: GAME_STATE.GAME_OVER } : next;
 };
@@ -227,12 +231,28 @@ const startPlayerTurn = (state) => {
   if (!inCombat(state) || state.isPlayerTurn) return state;
   return drawCards({
     ...state,
-    player: { ...state.player, block: 0 },
+    player: { ...state.player, block: 0, drawNextTurn: 0 },
     currentEnemy: rollIntent(state.currentEnemy),
     energy: state.maxEnergy,
     turn: state.turn + 1,
     isPlayerTurn: true
-  }, HAND_SIZE);
+  }, HAND_SIZE + (state.player.drawNextTurn ?? 0));
+};
+
+const chooseRewardCard = (state, cardId) => {
+  const { reward } = state;
+  if (state.gameState !== GAME_STATE.VICTORY || !reward || reward.pickedCardId) return state;
+  if (!reward.cardChoices.includes(cardId)) return state;
+  return {
+    ...state,
+    deck: [...state.deck, createCardInstance(cardId)],
+    reward: { ...reward, pickedCardId: cardId }
+  };
+};
+
+const continueAdventure = (state) => {
+  if (state.gameState !== GAME_STATE.VICTORY) return state;
+  return startCombat(state, state.floor + 1);
 };
 
 export const gameReducer = (state, action) => {
@@ -251,6 +271,10 @@ export const gameReducer = (state, action) => {
       return enemyAction(state);
     case ACTION_TYPES.START_PLAYER_TURN:
       return startPlayerTurn(state);
+    case ACTION_TYPES.CHOOSE_REWARD_CARD:
+      return chooseRewardCard(state, action.payload);
+    case ACTION_TYPES.CONTINUE_ADVENTURE:
+      return continueAdventure(state);
     default:
       return state;
   }

@@ -5,7 +5,8 @@ import './EnemyStats.css';
 
 const DEBUFFS = [
   { key: 'vulnerable', icon: '💔', label: '易傷' },
-  { key: 'weak', icon: '🥀', label: '虛弱' }
+  { key: 'weak', icon: '🥀', label: '虛弱' },
+  { key: 'poison', icon: '☠️', label: '中毒' }
 ];
 
 const EnemyStats = ({ enemy, player }) => {

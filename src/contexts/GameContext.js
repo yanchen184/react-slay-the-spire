@@ -43,6 +43,15 @@ export const GameProvider = ({ children }) => {
     dispatch({ type: ACTION_TYPES.PLAY_CARD, payload: card });
   }, []);
 
+  const chooseRewardCard = useCallback((cardId) => {
+    dispatch({ type: ACTION_TYPES.CHOOSE_REWARD_CARD, payload: cardId });
+  }, []);
+
+  const continueAdventure = useCallback(() => {
+    clearTimers();
+    dispatch({ type: ACTION_TYPES.CONTINUE_ADVENTURE });
+  }, [clearTimers]);
+
   const endTurn = useCallback(() => {
     if (!state.isPlayerTurn || state.gameState !== GAME_STATE.COMBAT || timers.current.length > 0) return;
     dispatch({ type: ACTION_TYPES.END_TURN });
@@ -61,6 +70,8 @@ export const GameProvider = ({ children }) => {
         startGame,
         playCard,
         endTurn,
+        chooseRewardCard,
+        continueAdventure,
         restartGame: initGame,
         ACTION_TYPES,
         GAME_STATE

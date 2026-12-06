@@ -33,6 +33,12 @@
   font-weight: bold;
 }
 
+.run-info {
+  display: flex;
+  gap: 12px;
+  font-weight: bold;
+}
+
 .battlefield {
   display: flex;
   flex-direction: column;

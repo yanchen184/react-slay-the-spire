@@ -3,7 +3,7 @@ import { useGameContext } from '../../contexts/GameContext';
 import './ResultScreen.css';
 
 const GameOverScreen = () => {
-  const { player, currentEnemy, restartGame } = useGameContext();
+  const { player, currentEnemy, floor, restartGame } = useGameContext();
 
   return (
     <div className="result-screen game-over">
@@ -12,6 +12,10 @@ const GameOverScreen = () => {
       <div className="result-summary">
         <p className="result-message">你被 {currentEnemy.name} 擊敗了！</p>
         <div className="character-stats">
+          <div className="stat-row">
+            <span className="stat-label">樓層:</span>
+            <span className="stat-value">{floor}</span>
+          </div>
           <div className="stat-row">
             <span className="stat-label">你的生命值:</span>
             <span className="stat-value">0 / {player.maxHealth}</span>

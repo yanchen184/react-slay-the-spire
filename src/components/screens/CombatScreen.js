@@ -17,6 +17,8 @@ const CombatScreen = () => {
     maxEnergy,
     isPlayerTurn, 
     combatLog,
+    floor,
+    gold,
     playCard,
     endTurn
   } = useGameContext();
@@ -45,6 +47,10 @@ const CombatScreen = () => {
         <div className="turn-info">
           <span className="turn-label">當前回合: </span>
           <span className="turn-value">{isPlayerTurn ? '玩家' : '敵人'}</span>
+        </div>
+        <div className="run-info">
+          <span>第 {floor} 層</span>
+          <span>💰 {gold}</span>
         </div>
         <EnergyDisplay energy={energy} maxEnergy={maxEnergy} />
       </div>
