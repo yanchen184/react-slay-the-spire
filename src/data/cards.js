@@ -44,6 +44,7 @@ export const cardsData = [
   },
   {
     id: 'anger',
+    character: 'ironclad',
     name: '憤怒',
     type: 'attack',
     rarity: 'common',
@@ -56,6 +57,7 @@ export const cardsData = [
   },
   {
     id: 'bodyslam',
+    character: 'ironclad',
     name: '肉體撞擊',
     type: 'attack',
     rarity: 'common',
@@ -69,7 +71,8 @@ export const cardsData = [
   },
   {
     id: 'inflame',
-    name: '憤怒',
+    character: 'ironclad',
+    name: '燃燒',
     type: 'power',
     rarity: 'uncommon',
     energy: 2,
@@ -96,6 +99,7 @@ export const cardsData = [
   },
   {
     id: 'poisonedstab',
+    character: 'silent',
     name: '帶毒匕首',
     type: 'attack',
     rarity: 'common',
@@ -109,6 +113,7 @@ export const cardsData = [
   },
   {
     id: 'dodge',
+    character: 'silent',
     name: '閃躲',
     type: 'skill',
     rarity: 'uncommon',
@@ -149,6 +154,7 @@ export const cardsData = [
   },
   {
     id: 'ballLightning',
+    character: 'defect',
     name: '球形閃電',
     type: 'attack',
     rarity: 'uncommon',

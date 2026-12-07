@@ -109,6 +109,8 @@ export const enemiesData = [
   }
 ];
 
+export const firstCombatEnemies = enemiesData.filter((enemy) => enemy.difficulty === 'easy');
+
 // 敵人難度映射
 export const ENEMY_DIFFICULTY = {
   easy: '普通',

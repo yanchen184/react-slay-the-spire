@@ -164,6 +164,63 @@
   transform: translateY(-3px);
 }
 
+.reward-total {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.reward-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.reward-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 150px;
+  padding: 10px;
+  border: 2px solid #3498db;
+  border-radius: var(--border-radius);
+  background-color: rgba(0, 0, 0, 0.3);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reward-card:hover:not(:disabled) {
+  border-color: var(--energy-color);
+}
+
+.reward-card:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.reward-card.picked {
+  border-color: var(--success-color);
+  opacity: 1;
+}
+
+.reward-card-cost {
+  color: var(--energy-color);
+  font-size: 0.8rem;
+}
+
+.reward-card-description {
+  font-size: 0.8rem;
+}
+
+.reward-hint {
+  text-align: center;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
 /* 響應式設計 */
 @media (max-width: 768px) {
   .result-screen {
@@ -182,5 +239,9 @@
   .reward-item {
     width: 100%;
     max-width: 200px;
+  }
+
+  .reward-card {
+    width: 100%;
   }
 }

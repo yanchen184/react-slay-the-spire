@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef } from 'react';
 import { CARD_RARITY, CARD_TYPE } from '../../data/cards';
 import './Card.css';
 
+export const DOUBLE_CLICK_MS = 300;
+
 const Card = ({ card, onClick, disabled }) => {
-  const [lastClickTime, setLastClickTime] = useState(0);
+  const lastClickTime = useRef(null);
   
   // 卡牌類型背景顏色
   const getCardTypeColor = () => {
@@ -44,19 +46,16 @@ const Card = ({ card, onClick, disabled }) => {
     );
   };
 
-  // 處理雙擊事件
+  // 兩次點擊間隔小於 300ms（含同一毫秒）時出牌。
   const handleClick = () => {
     if (disabled) return;
-    
-    const now = new Date().getTime();
-    const timeDiff = now - lastClickTime;
-    
-    // 如果是雙擊 (時間差小於 300ms)
-    if (timeDiff < 300 && timeDiff > 0) {
+    const now = Date.now();
+    if (lastClickTime.current !== null && now - lastClickTime.current < DOUBLE_CLICK_MS) {
+      lastClickTime.current = null;
       onClick();
+      return;
     }
-    
-    setLastClickTime(now);
+    lastClickTime.current = now;
   };
 
   return (

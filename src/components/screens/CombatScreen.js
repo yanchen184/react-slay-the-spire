@@ -17,6 +17,8 @@ const CombatScreen = () => {
     maxEnergy,
     isPlayerTurn, 
     combatLog,
+    floor,
+    gold,
     playCard,
     endTurn
   } = useGameContext();
@@ -28,12 +30,8 @@ const CombatScreen = () => {
 
   // 處理卡牌點擊
   const handleCardPlay = (card) => {
-    // 如果不是玩家回合或能量不足，則不能打出卡牌
     if (!isPlayerTurn || energy < card.energy) return;
-    
-    // 確定目標 (對於攻擊牌是敵人，對於技能牌是自己)
-    const targetId = card.target === 'enemy' ? currentEnemy.id : player.id;
-    playCard(card, targetId);
+    playCard(card);
   };
 
   // 處理結束回合
@@ -50,6 +48,10 @@ const CombatScreen = () => {
           <span className="turn-label">當前回合: </span>
           <span className="turn-value">{isPlayerTurn ? '玩家' : '敵人'}</span>
         </div>
+        <div className="run-info">
+          <span>第 {floor} 層</span>
+          <span>💰 {gold}</span>
+        </div>
         <EnergyDisplay energy={energy} maxEnergy={maxEnergy} />
       </div>
 
@@ -59,7 +61,7 @@ const CombatScreen = () => {
         </div>
         
         <div className="enemy-area">
-          <EnemyStats enemy={currentEnemy} />
+          <EnemyStats enemy={currentEnemy} player={player} />
         </div>
       </div>
       

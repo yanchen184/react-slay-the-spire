@@ -32,6 +32,7 @@ export const charactersData = [
     name: '故障機器人',
     description: '曾是為高塔服務的自動機器，現在已脫離編程獨立思考。擅長元素球體與能量操控。',
     maxHealth: 75,
+    orbSlots: 3,
     image: '/assets/characters/defect.png',
     startingDeck: [
       'strike', 'strike', 'strike', 'strike', // 4張打擊

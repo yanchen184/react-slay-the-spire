@@ -1,6 +1,24 @@
 import React from 'react';
 import HealthBar from './HealthBar';
+import { ORBS } from '../../game/orbs';
 import './PlayerStats.css';
+
+// 最右側是下一顆被釋放的充能球（orbs[0]）。
+const OrbSlots = ({ orbs, slots }) => {
+  const empty = Array.from({ length: Math.max(slots - orbs.length, 0) }, () => null);
+  const ordered = [...empty, ...[...orbs].reverse()];
+  return (
+    <div className="orb-slots" aria-label={`充能球 ${orbs.length}/${slots}`}>
+      {ordered.map((type, index) => (type ? (
+        <div key={index} className={`orb ${type}`} title={`${ORBS[type].name}球：被動 ${ORBS[type].passive}、釋放 ${ORBS[type].evoke}`}>
+          {ORBS[type].icon}
+        </div>
+      ) : (
+        <div key={index} className="orb empty" />
+      )))}
+    </div>
+  );
+};
 
 const PlayerStats = ({ player }) => {
   if (!player) return null;
@@ -39,9 +57,15 @@ const PlayerStats = ({ player }) => {
             <span className="effect-value">{player.block}</span>
           </div>
         )}
-        
-        {/* 其他狀態效果將在這裡添加 */}
+        {player.strength > 0 && (
+          <div className="status-effect strength" title={`力量 ${player.strength}`}>
+            <div className="effect-icon">💪</div>
+            <span className="effect-value">{player.strength}</span>
+          </div>
+        )}
       </div>
+
+      {player.orbSlots > 0 && <OrbSlots orbs={player.orbs ?? []} slots={player.orbSlots} />}
     </div>
   );
 };

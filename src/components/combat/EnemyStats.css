@@ -66,6 +66,7 @@
 }
 
 .enemy-status {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -82,6 +83,31 @@
 .status-effect.block {
   background-color: var(--block-color);
   color: white;
+}
+
+.status-effect.vulnerable {
+  background-color: #c0392b;
+  color: white;
+}
+
+.status-effect.strength {
+  background-color: #d35400;
+  color: white;
+}
+
+.status-effect.weak {
+  background-color: #7f8c8d;
+  color: white;
+}
+
+.status-effect.poison {
+  background-color: #27ae60;
+  color: white;
+}
+
+.effect-label {
+  margin-right: 4px;
+  font-size: 0.8rem;
 }
 
 .enemy-intent {

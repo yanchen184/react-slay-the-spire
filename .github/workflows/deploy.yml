@@ -26,8 +26,13 @@ jobs:
           node-version: 18
           
       - name: Install dependencies
-        run: npm install
+        run: npm ci
         
+      - name: Run tests
+        run: npm test -- --watchAll=false
+        env:
+          CI: true
+
       - name: Build project
         run: npm run build
         env:

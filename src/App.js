@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useGameContext } from './contexts/GameContext';
 import StartScreen from './components/screens/StartScreen';
 import CombatScreen from './components/screens/CombatScreen';
@@ -14,14 +14,8 @@ const GAME_STATE = {
   VICTORY: 'victory'
 };
 
-function App() {
-  const { gameState, initGame } = useGameContext();
-  
-  // 初始化遊戲
-  useEffect(() => {
-    initGame();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+function App({ toolbar = null, hideGame = false }) {
+  const { gameState } = useGameContext();
 
   // 根據不同的遊戲狀態渲染不同的畫面
   const renderGameScreen = () => {
@@ -46,8 +40,10 @@ function App() {
         <span className="version">v0.2.0</span>
       </header>
       
+      {toolbar}
+
       <main className="game-container">
-        {renderGameScreen()}
+        {hideGame ? null : renderGameScreen()}
       </main>
       
       <footer className="app-footer">

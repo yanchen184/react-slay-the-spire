@@ -13,11 +13,12 @@
   position: relative;
   transition: transform 0.3s ease, z-index 0.3s;
   margin: 0 -15px;
+  transform: rotate(var(--fan-angle, 0deg));
   transform-origin: bottom center;
 }
 
 .card-container:hover {
-  transform: translateY(-30px) scale(1.1) rotate(0deg) !important;
+  transform: translateY(-30px) scale(1.1);
   z-index: 100 !important;
 }
 
@@ -44,6 +45,23 @@
   }
   
   .card-container:hover {
-    transform: translateY(-20px) scale(1.05) rotate(0deg) !important;
+    transform: translateY(-20px) scale(1.05);
+  }
+}
+
+@media (max-width: 480px) {
+  .hand {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 5px 0;
+    perspective: none;
+  }
+
+  .card-container,
+  .card-container:hover {
+    margin: 0;
+    transform: none;
   }
 }

@@ -14,7 +14,7 @@ const Hand = ({ cards, onCardPlay, energy }) => {
           key={card.instanceId || `${card.id}-${index}`}
           className="card-container"
           style={{
-            transform: `rotate(${-10 + (index * (20 / (cards.length - 1 || 1)))}deg)`,
+            '--fan-angle': `${-10 + (index * (20 / (cards.length - 1 || 1)))}deg`,
             zIndex: index
           }}
         >

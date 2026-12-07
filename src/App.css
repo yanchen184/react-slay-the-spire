@@ -30,6 +30,8 @@
 
 .game-container {
   flex: 1;
+  width: 100%;
+  box-sizing: border-box;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -66,5 +68,10 @@
   
   .game-container {
     padding: 10px;
+  }
+
+  .game-container > * {
+    min-width: 0;
+    max-width: 100%;
   }
 }
