@@ -74,7 +74,7 @@
 | Worker | `spire`（`server/wrangler.toml`），自訂網域 spire.yanchen.app；`/api/*` 走驗票，其他路徑回 `build/` 靜態檔 |
 | 前端變數 | `.env.production` 的 `REACT_APP_SPIRE_API=https://spire.yanchen.app` |
 | 大廳登記 | game-lobby `src/games.json` 的 `spire`：`status` 為 `live`，`url` 為 `https://spire.yanchen.app/`，`origins` 為 `https://spire.yanchen.app` |
-| 正式實測 | `node tests/lobby/prod-verify.mjs <截圖目錄> desktop [card]`（手機改 `mobile`）：大廳註冊 → 進遊戲 → 打完一局 → 登出；`card` 從大廳卡片點進 |
+| 正式實測 | `node tests/lobby/prod-verify.mjs <截圖目錄> desktop [card]`（手機改 `mobile`）：大廳註冊 → 進遊戲 → 打完一局 → 登出；`card` 從大廳卡片點進；設 `SPIRE_PROD_EMAIL` 改登入既有帳號（大廳每個來源一小時最多註冊 10 次） |
 | 部署指令 | `npm run deploy`（建置後在 `server/` 跑 `wrangler deploy`） |
 
 遊戲頁放在 `*.yanchen.app`，是因為大廳 session cookie 是 `SameSite=Lax; Domain=.yanchen.app`，只有同站的請求帶得到。
@@ -83,7 +83,7 @@
 
 ## 未驗
 
-- 正式環境只跑 happy path（`tests/lobby/prod-verify.mjs`）；錯票、防作弊、跨帳號只在本機端對端驗過。2026-12-07 正式實測桌機 1440、手機 390：大廳註冊、身分、打贏第 1 層、第 2 層陣亡、戰績重新整理後保留、登出後 session 為 null。
+- 正式環境只跑 happy path（`tests/lobby/prod-verify.mjs`）；錯票、防作弊、跨帳號只在本機端對端驗過。2026-12-07 正式實測桌機 1440、手機 390：大廳註冊、身分、打贏第 1 層、第 2 層陣亡、戰績重新整理後保留、登出後 session 為 null。2026-12-08 以既有帳號重跑卡片進入與直接開網址兩條路徑，桌機、手機共 4 趟皆通過，同帳號戰績每趟加 1。
 - 正式實測每次都註冊新帳號，大廳沒有刪帳號的 API，帳號會留在正式大廳。
 - 過期票證只有單元測試，端對端沒有等 5 分鐘。
 - `npm run test:lobby` 需要本機的 game-lobby repo，沒有放進 PR 的 CI。
