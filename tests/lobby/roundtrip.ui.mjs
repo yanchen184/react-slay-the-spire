@@ -1,31 +1,28 @@
 /**
- * 大廳帳號端對端實測：測試大廳（fakeLobby.mjs）＋本機服務端（localServer.mjs）＋實際遊戲頁。
- * 截圖與 roundtrip.json 寫到 SCREENSHOT_DIR。
+ * 大廳帳號端對端實測：大廳 worker（LOBBY_REPO，wrangler dev 本機模式）＋本機服務端（localServer.mjs）＋實際遊戲頁。
+ * 每次呼叫服務端都向大廳拿新票證（票證只能用一次）。截圖與 roundtrip.json 依 project 寫到 SCREENSHOT_DIR/<project>。
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { API_ORIGIN, GAME_BASE, LOBBY_ORIGIN, SCREENSHOT_DIR } from './lobbyTarget.mjs';
+import { API_ORIGIN, GAME_BASE, GAME_ORIGIN, LOBBY_ORIGIN, LOBBY_REPO, SCREENSHOT_DIR } from './lobbyTarget.mjs';
 
 const RUN = Date.now().toString(36);
 const PASSWORD = 'spire-lobby-2026';
 const AUD = 'spire';
 const ACTIONS_PATH = '/api/runs/current/actions';
 const MAX_STEPS = 400;
-const evidence = { run: RUN, lobby: LOBBY_ORIGIN, api: API_ORIGIN, checks: {} };
-const { checks } = evidence;
-
-mkdirSync(SCREENSHOT_DIR, { recursive: true });
+let shotDir = SCREENSHOT_DIR;
 
 async function shot(page, name) {
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${SCREENSHOT_DIR}/${name}.png`, fullPage: true });
+  await page.screenshot({ path: `${shotDir}/${name}.png`, fullPage: true });
 }
 
 const account = (page) => page.getByTestId('lobby-account');
 
-/** 在大廳登入頁註冊；大廳只會導回 https://*.yanchen.app，所以本機停在大廳首頁，之後自行回到遊戲。 */
+/** 在大廳登入頁註冊；大廳只導回大廳同源或已登記的 https 遊戲來源，http://localhost 的遊戲頁會停在大廳首頁，之後自行回到遊戲。 */
 async function registerOnLobby(page, user, shotName) {
-  await expect(page).toHaveURL(/\/login\.html/);
+  await expect(page).toHaveURL(/\/login(\.html)?\?/);
   await page.locator('#tab-register').click();
   const form = page.locator('#form-register');
   await form.locator('input[name=name]').fill(user.name);
@@ -133,11 +130,18 @@ async function fight(page, { playCards }) {
   return { state, tally };
 }
 
-test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯票、登出', async ({ browser }) => {
-  const ming = { name: '阿明', email: `ming-${RUN}@example.test` };
-  const mei = { name: '小美', email: `mei-${RUN}@example.test` };
+test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯票、登出', async ({ browser }, testInfo) => {
+  const project = testInfo.project.name;
+  const { viewport, isMobile, hasTouch, deviceScaleFactor } = testInfo.project.use;
+  shotDir = `${SCREENSHOT_DIR}/${project}`;
+  mkdirSync(shotDir, { recursive: true });
+  const evidence = { run: RUN, project, viewport, lobby: LOBBY_ORIGIN, lobbyRepo: LOBBY_REPO, api: API_ORIGIN, checks: {} };
+  const { checks } = evidence;
+  const ming = { name: '阿明', email: `ming-${project}-${RUN}@example.test` };
+  const mei = { name: '小美', email: `mei-${project}-${RUN}@example.test` };
+  const contextOptions = { viewport, isMobile, hasTouch, deviceScaleFactor, locale: 'zh-TW' };
 
-  const contextA = await browser.newContext();
+  const contextA = await browser.newContext(contextOptions);
   const page = await contextA.newPage();
 
   // 1. 預設本機模式（原玩法）→ 切到大廳帳號 → 未登入 → 大廳註冊 → 回到大廳帳號模式
@@ -187,16 +191,15 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
   };
 
   // 3. 防作弊：只接受白名單動作，卡片內容以服務端手牌為準
-  const auth = await bearer(page);
   const runId = before.run.id;
   const cheats = {
-    enemyAction: await apiCall(page, ACTIONS_PATH, { authorization: auth, method: 'POST', body: { runId, type: 'ENEMY_ACTION' } }),
+    enemyAction: await apiCall(page, ACTIONS_PATH, { authorization: await bearer(page), method: 'POST', body: { runId, type: 'ENEMY_ACTION' } }),
     forgedCard: await apiCall(page, ACTIONS_PATH, {
-      authorization: auth,
+      authorization: await bearer(page),
       method: 'POST',
       body: { runId, type: 'PLAY_CARD', payload: { ...before.run.hand[0], damage: 999, energy: 0 } },
     }),
-    unknownInstance: await apiCall(page, ACTIONS_PATH, { authorization: auth, method: 'POST', body: { runId, type: 'PLAY_CARD', payload: 'not-in-hand' } }),
+    unknownInstance: await apiCall(page, ACTIONS_PATH, { authorization: await bearer(page), method: 'POST', body: { runId, type: 'PLAY_CARD', payload: 'not-in-hand' } }),
   };
   expect(cheats.enemyAction).toMatchObject({ status: 400, body: { error: '不支援的動作' } });
   expect(cheats.forgedCard).toMatchObject({ status: 400, body: { error: '這個動作現在不能做' } });
@@ -204,8 +207,30 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
   expect((await me(page)).run).toEqual(before.run);
   checks.cheats = cheats;
 
+  // 3b. 票證只能用一次：同一張票第二次送來回 401；大廳不發 spire 票給未登記的來源
+  const once = await bearer(page);
+  const firstUse = await apiCall(page, '/api/me', { authorization: once });
+  const replay = await apiCall(page, '/api/me', { authorization: once });
+  const replayAction = await apiCall(page, ACTIONS_PATH, { authorization: once, method: 'POST', body: { runId, type: 'END_TURN' } });
+  expect(firstUse.status).toBe(200);
+  expect(replay).toMatchObject({ status: 401, body: { error: '票證已使用過' } });
+  expect(replayAction).toMatchObject({ status: 401, body: { error: '票證已使用過' } });
+  expect((await me(page)).run).toEqual(before.run);
+  const foreign = await fetch(`${LOBBY_ORIGIN}/api/ticket?aud=${AUD}`, { headers: { origin: 'https://evil.example' } });
+  const registered = await fetch(`${LOBBY_ORIGIN}/api/ticket?aud=${AUD}`, { headers: { origin: GAME_ORIGIN } });
+  expect(foreign.status).toBe(403);
+  expect(registered.status).toBe(401);
+  checks.oneTimeTicket = {
+    firstUse: firstUse.status,
+    replay,
+    replayAction,
+    runUnchanged: true,
+    lobbyTicketForeignOrigin: { status: foreign.status, body: await foreign.json() },
+    lobbyTicketGameOriginWithoutSession: { status: registered.status, body: await registered.json() },
+  };
+
   // 4. 身分權限：另一個大廳帳號拿阿明的對局 id 送動作被拒；送來的名字不採用；阿明的對局不變
-  const contextB = await browser.newContext();
+  const contextB = await browser.newContext(contextOptions);
   const pageB = await contextB.newPage();
   await pageB.goto(`${GAME_BASE}#lobby`);
   await expect(account(pageB)).toHaveAttribute('data-status', 'signed-out');
@@ -214,9 +239,8 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
   await openLobbyMode(pageB);
   await expect(pageB.getByTestId('lobby-player-name')).toHaveValue(mei.name);
   await expect(pageB.getByText('選擇你的角色')).toBeVisible();
-  const meiAuth = await bearer(pageB);
-  const meiAct = await apiCall(pageB, ACTIONS_PATH, { authorization: meiAuth, method: 'POST', body: { runId, type: 'END_TURN' } });
-  const spoofName = await apiCall(pageB, '/api/runs', { authorization: meiAuth, method: 'POST', body: { name: '阿明', id: runId } });
+  const meiAct = await apiCall(pageB, ACTIONS_PATH, { authorization: await bearer(pageB), method: 'POST', body: { runId, type: 'END_TURN' } });
+  const spoofName = await apiCall(pageB, '/api/runs', { authorization: await bearer(pageB), method: 'POST', body: { name: '阿明', id: runId } });
   expect(meiAct).toMatchObject({ status: 409, body: { error: '這局已不存在或已被取代' } });
   expect(spoofName.status).toBe(200);
   expect(spoofName.body.player.name).toBe(mei.name);
@@ -321,7 +345,7 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
 
   // 8. 再登入：戰績與重新開始的那局仍在（存在服務端，跟著大廳帳號走）
   await page.getByTestId('lobby-login-button').click();
-  await expect(page).toHaveURL(/\/login\.html/);
+  await expect(page).toHaveURL(/\/login(\.html)?\?/);
   await page.locator('#form-login input[name=email]').fill(ming.email);
   await page.locator('#form-login input[name=password]').fill(PASSWORD);
   await page.locator('#form-login button[type=submit]').click();
@@ -341,7 +365,7 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
   await expect(account(page)).toHaveCount(0);
   checks.localModeAfter = true;
 
-  writeFileSync(`${SCREENSHOT_DIR}/roundtrip.json`, `${JSON.stringify(evidence, null, 2)}\n`);
+  writeFileSync(`${shotDir}/roundtrip.json`, `${JSON.stringify(evidence, null, 2)}\n`);
   await contextA.close();
   await contextB.close();
 });

@@ -21,25 +21,31 @@
 - **THEN** 觸發條件是 `pull_request` 與手動執行，以 Node 22 依序執行 `npm ci`、`npm test`、`npm run test:server`、`npm run build`，權限只有讀取
 
 ### Requirement: 發佈觸發
-系統 SHALL 在 push 到 `main`、手動執行部署流程或執行 `npm run deploy` 時發佈到 `gh-pages`；部署流程在測試通過後才建置與發佈。
+系統 SHALL 以 Cloudflare Worker `spire` 發佈前端靜態檔與服務端 API，網域為 `spire.yanchen.app`。執行 `npm run deploy` 時建置後部署；push 到 `main` 或手動執行部署流程時，測試與建置通過且 repo 有 `CLOUDFLARE_API_TOKEN` secret 才部署，沒有 secret 時只建置並留下警告。
 
 #### Scenario: 發佈設定（DELIVERY-2）
-- **WHEN** 檢查 `.github/workflows/deploy.yml` 與 `package.json`
-- **THEN** 上述三種操作都設定為發佈到 `gh-pages`
-- **AND** 部署流程依序執行 `npm ci`、`npm test`、`npm run build`
+- **WHEN** 檢查 `.github/workflows/deploy.yml`、`package.json` 與 `server/wrangler.toml`
+- **THEN** 部署流程依序執行 `npm ci`、`npm test`、`npm run test:server`、`npm run build`，再在 `server/` 執行 `wrangler deploy`
+- **AND** `server/wrangler.toml` 的靜態檔目錄是 `../build`，只有 `/api/*` 先進 Worker，自訂網域是 `spire.yanchen.app`
 
-### Requirement: 缺口：線上網址無法使用
-系統目前 SHALL 沒有可用的公開網址。
+#### Scenario: 靜態檔與 API 分流（DELIVERY-4）
+- **WHEN** 請求路徑不是 `/api/` 開頭
+- **THEN** Worker 回靜態檔，不驗票；`/api/` 開頭的請求走驗票
 
-#### Scenario: 開啟 README 的網址（DELIVERY-G2）
-- **WHEN** 開啟 `https://yanchen184.github.io/react-slay-the-spire/`
-- **THEN** 回應 404
+### Requirement: 公開網址
+系統 SHALL 在 `https://spire.yanchen.app/` 提供遊戲頁。
+
+#### Scenario: 開啟網址（DELIVERY-5）
+- **WHEN** 開啟 `https://spire.yanchen.app/`
+- **THEN** 回應 200 並顯示遊戲頁
 
 ## Evidence and limits
 
 | 條件 | 證據 | 狀態 |
 |---|---|---|
 | DELIVERY-1 | 本機 Node 24：刪除 `node_modules` 後 `npm ci`、`CI=true npm run build` | ✅ 通過 |
-| DELIVERY-2 | 讀設定檔，沒有執行 | ✅ 設定相符 |
+| DELIVERY-2 | 讀設定檔 | ✅ 設定相符 |
 | DELIVERY-3 | PR 上的 GitHub Actions 執行結果 | 見 PR checks |
-| DELIVERY-G2 | HTTP 請求；GitHub Pages API 也回 404 | ❌ 缺口已重現 |
+| DELIVERY-4 | `server/test/api.test.js`「非 /api/ 路徑回前端靜態檔」「/api/ 路徑走驗票」 | ✅ 通過 |
+| DELIVERY-5 | 部署後 HTTP 請求 | 部署後驗證 |
+| 限制 | repo 沒有 `CLOUDFLARE_API_TOKEN` secret 時，GitHub Actions 只建置不部署，要在本機 `npm run deploy` | — |

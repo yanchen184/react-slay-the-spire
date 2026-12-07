@@ -2,7 +2,7 @@
 
 ## Purpose
 
-用遊戲王大廳帳號玩殺戮尖塔：對局與戰績由 `spire-api` 服務端決定並保存，名稱固定為大廳暱稱。本機模式不受影響。設定與部署缺口見 `docs/lobby-sso.md`。
+用遊戲王大廳帳號玩殺戮尖塔：對局與戰績由 `spire` Worker 的服務端決定並保存，名稱固定為大廳暱稱。本機模式不受影響。設定與部署缺口見 `docs/lobby-sso.md`。
 
 ## Requirements
 
@@ -29,11 +29,15 @@
 - **THEN** 名稱欄顯示大廳暱稱且唯讀，並顯示冒險、勝場、陣亡、最高層
 
 ### Requirement: 服務端驗票
-服務端 SHALL 對每個請求驗證大廳票證的 ES256 簽章、簽發者、`aud=spire` 與期限，帳號與名稱只取自票證。帶了不在白名單的瀏覽器來源 SHALL 回 403。
+服務端 SHALL 對每個請求驗證大廳票證的 ES256 簽章、簽發者、`aud=spire`、期限與票證編號（`jti`），帳號與名稱只取自票證。每張票證 SHALL 只能用一次：同一帳號已用過的 `jti` 再送來回 401「票證已使用過」，已用過的編號保存到票證期限後 30 秒。帶了不在白名單的瀏覽器來源 SHALL 回 403。前端 SHALL 每次呼叫服務端都向大廳拿新票證。
 
 #### Scenario: 錯票（LOBBY-7）
 - **WHEN** 沒帶票、亂碼、竄改簽章、竄改帳號、其他遊戲（`aud=reversi`）或未知金鑰
 - **THEN** 回 401 與對應原因，不讀寫任何帳號資料
+
+#### Scenario: 重送同一張票（LOBBY-10）
+- **WHEN** 同一張票證第二次送到服務端，或票證沒有 `jti`
+- **THEN** 回 401，對局不變；第一次使用即使動作被拒也算用過
 
 #### Scenario: 畫面上的錯票（LOBBY-8）
 - **WHEN** 前端送出的票被竄改
@@ -89,6 +93,6 @@
 |---|---|
 | 驗票、隔離、動作白名單、戰績、CORS、請求限制 | `server/test/*.test.js`，`npm run test:server` |
 | 畫面行為（模式切換、登入、名稱唯讀、送 `instanceId`、409、錯票、登出） | `src/__tests__/lobby.test.js` |
-| LOBBY-1 到 LOBBY-9 端對端 | `tests/lobby/roundtrip.ui.mjs`，`npm run test:lobby`；截圖與 `roundtrip.json` 在 `docs/screenshots/lobby-sso/` |
+| LOBBY-1 到 LOBBY-10 端對端 | `tests/lobby/roundtrip.ui.mjs`，`npm run test:lobby`，大廳用 game-lobby repo 的 worker（wrangler dev 本機模式，ad2d1fa 實測）；桌機 1280×900 與手機 390×844 截圖與 `roundtrip.json` 在 `docs/screenshots/lobby-sso/{desktop,mobile}/` |
 | Worker 可打包 | `wrangler deploy --dry-run`，綁定 `PLAYERS` Durable Object |
-| 未驗 | 真的大廳與 Cloudflare 環境；過期票證只有單元測試；登出後已發出的票在 5 分鐘內仍有效 |
+| 未驗 | 正式大廳（game.yanchen.app 的遊戲清單 `spire` 沒有 `origins`，對任何來源都回 403）與 Cloudflare 環境；過期票證只有單元測試；登出後未用過的票在 5 分鐘內仍有效 |

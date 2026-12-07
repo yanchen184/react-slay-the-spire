@@ -1,0 +1,171 @@
+{
+  "run": "mxd2pvec",
+  "project": "desktop",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "lobby": "http://localhost:8799",
+  "lobbyRepo": "C:/Users/user/AppData/Local/Temp/claude/0e441e3d36902568/c2254060-5485-4e5f-9d09-fad062e10b17/scratchpad/lobby-ad2d1fa",
+  "api": "http://localhost:8794",
+  "checks": {
+    "login": {
+      "lobbySession": "阿明",
+      "playerName": "阿明"
+    },
+    "reloadKeepsRun": {
+      "runId": "11369d9b-6d11-4957-affa-b2de8b70a95e",
+      "hand": 4,
+      "energy": 2,
+      "enemyHealth": 42,
+      "same": true
+    },
+    "cheats": {
+      "enemyAction": {
+        "status": 400,
+        "body": {
+          "error": "不支援的動作"
+        }
+      },
+      "forgedCard": {
+        "status": 400,
+        "body": {
+          "error": "這個動作現在不能做"
+        }
+      },
+      "unknownInstance": {
+        "status": 400,
+        "body": {
+          "error": "這個動作現在不能做"
+        }
+      }
+    },
+    "oneTimeTicket": {
+      "firstUse": 200,
+      "replay": {
+        "status": 401,
+        "body": {
+          "error": "票證已使用過"
+        }
+      },
+      "replayAction": {
+        "status": 401,
+        "body": {
+          "error": "票證已使用過"
+        }
+      },
+      "runUnchanged": true,
+      "lobbyTicketForeignOrigin": {
+        "status": 403,
+        "body": {
+          "error": "不允許的來源。"
+        }
+      },
+      "lobbyTicketGameOriginWithoutSession": {
+        "status": 401,
+        "body": {
+          "error": "請先登入。"
+        }
+      }
+    },
+    "identity": {
+      "otherAccountAction": {
+        "status": 409,
+        "body": {
+          "error": "這局已不存在或已被取代"
+        }
+      },
+      "nameFromRequestIgnored": {
+        "id": "a28918fa-72a9-4b1e-88ae-7ff26178a16d",
+        "name": "小美"
+      },
+      "otherAccountRunId": "8433f41d-2593-42d4-b36a-164da7548570",
+      "ownerRunUnchanged": true
+    },
+    "fullGame": {
+      "floor1": {
+        "plays": 7,
+        "turns": 3,
+        "rejected": 0
+      },
+      "rewardCard": "憤怒",
+      "deckAfterReward": 11,
+      "floor2": {
+        "plays": 0,
+        "turns": 9,
+        "rejected": 0
+      },
+      "stats": {
+        "runs": 1,
+        "deaths": 1,
+        "combatsWon": 1,
+        "bestFloor": 2
+      },
+      "actionAfterGameOver": {
+        "status": 400,
+        "body": {
+          "error": "這個動作現在不能做"
+        }
+      },
+      "restartedRunId": "3550eb27-184a-48c6-bcaa-705e97ce0340"
+    },
+    "badTickets": {
+      "missing": {
+        "status": 401,
+        "body": {
+          "error": "缺少大廳票證"
+        }
+      },
+      "garbage": {
+        "status": 401,
+        "body": {
+          "error": "票證格式錯誤"
+        }
+      },
+      "tamperedSignature": {
+        "status": 401,
+        "body": {
+          "error": "票證簽章無效"
+        }
+      },
+      "swappedAccount": {
+        "status": 401,
+        "body": {
+          "error": "票證簽章無效"
+        }
+      },
+      "otherGame": {
+        "status": 401,
+        "body": {
+          "error": "票證不是給這款遊戲的"
+        }
+      },
+      "unknownKey": {
+        "status": 401,
+        "body": {
+          "error": "找不到對應的大廳公鑰"
+        }
+      }
+    },
+    "uiBadTicket": {
+      "shown": "票證簽章無效",
+      "retrySignedIn": true
+    },
+    "logout": {
+      "session": {
+        "user": null
+      },
+      "ticketStatus": 401
+    },
+    "relogin": {
+      "stats": {
+        "runs": 1,
+        "deaths": 1,
+        "combatsWon": 1,
+        "bestFloor": 2
+      },
+      "runId": "3550eb27-184a-48c6-bcaa-705e97ce0340"
+    },
+    "localModeAfter": true
+  }
+}
