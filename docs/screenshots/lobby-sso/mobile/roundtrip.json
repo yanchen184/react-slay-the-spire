@@ -1,6 +1,12 @@
 {
-  "run": "mxcispil",
+  "run": "mxd2q6c3",
+  "project": "mobile",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
   "lobby": "http://localhost:8799",
+  "lobbyRepo": "C:/Users/user/AppData/Local/Temp/claude/0e441e3d36902568/c2254060-5485-4e5f-9d09-fad062e10b17/scratchpad/lobby-ad2d1fa",
   "api": "http://localhost:8794",
   "checks": {
     "login": {
@@ -8,7 +14,7 @@
       "playerName": "阿明"
     },
     "reloadKeepsRun": {
-      "runId": "17f9e6e6-a18f-447c-bb5c-325377d77494",
+      "runId": "8b25e347-a1bc-4d47-9df8-a39d7fa7bcea",
       "hand": 4,
       "energy": 2,
       "enemyHealth": 36,
@@ -34,6 +40,34 @@
         }
       }
     },
+    "oneTimeTicket": {
+      "firstUse": 200,
+      "replay": {
+        "status": 401,
+        "body": {
+          "error": "票證已使用過"
+        }
+      },
+      "replayAction": {
+        "status": 401,
+        "body": {
+          "error": "票證已使用過"
+        }
+      },
+      "runUnchanged": true,
+      "lobbyTicketForeignOrigin": {
+        "status": 403,
+        "body": {
+          "error": "不允許的來源。"
+        }
+      },
+      "lobbyTicketGameOriginWithoutSession": {
+        "status": 401,
+        "body": {
+          "error": "請先登入。"
+        }
+      }
+    },
     "identity": {
       "otherAccountAction": {
         "status": 409,
@@ -42,15 +76,15 @@
         }
       },
       "nameFromRequestIgnored": {
-        "id": "126ec6a0-8690-4bef-a184-f81368f8e36a",
+        "id": "12c899cd-ed71-42af-99c6-6e806f40087e",
         "name": "小美"
       },
-      "otherAccountRunId": "c5f09136-9943-4b53-aab6-9a71d1ae6d36",
+      "otherAccountRunId": "f100d89e-a304-4483-a331-6273887a1a9f",
       "ownerRunUnchanged": true
     },
     "fullGame": {
       "floor1": {
-        "plays": 7,
+        "plays": 6,
         "turns": 2,
         "rejected": 0
       },
@@ -58,7 +92,7 @@
       "deckAfterReward": 11,
       "floor2": {
         "plays": 0,
-        "turns": 25,
+        "turns": 30,
         "rejected": 0
       },
       "stats": {
@@ -73,7 +107,7 @@
           "error": "這個動作現在不能做"
         }
       },
-      "restartedRunId": "4de38c42-c989-4356-b9e8-96d2f1d9440c"
+      "restartedRunId": "5b3fa74f-0542-4f3c-aa25-1a6c2f09021e"
     },
     "badTickets": {
       "missing": {
@@ -130,7 +164,7 @@
         "combatsWon": 1,
         "bestFloor": 2
       },
-      "runId": "4de38c42-c989-4356-b9e8-96d2f1d9440c"
+      "runId": "5b3fa74f-0542-4f3c-aa25-1a6c2f09021e"
     },
     "localModeAfter": true
   }

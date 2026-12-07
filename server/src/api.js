@@ -2,11 +2,12 @@
  * 殺戮尖塔服務端 API。身分只來自大廳票證：請求內容裡的名稱或帳號一律不採用。
  * createApp 負責 CORS 與驗票；handleAccountRequest 只處理已驗證帳號自己的資料。
  */
-import { TicketError } from './lobbyTicket.js';
+import { CLOCK_SKEW_SECONDS, TicketError } from './lobbyTicket.js';
 import { EMPTY_STATS, RunError, applyAction, newRun, runView } from './run.js';
 
 const MAX_BODY_BYTES = 1024;
 const RECORD_KEY = 'record';
+const USED_TICKETS_KEY = 'usedTickets';
 
 const json = (status, body, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...headers } });
@@ -26,6 +27,21 @@ async function readBody(request) {
   }
 }
 
+/**
+ * 每張票證只能用一次：以 jti 記在該帳號自己的儲存，留到票證過期（驗票已拒絕過期票證）。
+ * 先記下再處理請求，所以被拒的動作也會用掉票證。
+ */
+async function consumeTicket(storage, ticket, nowMs) {
+  if (!ticket || typeof ticket.id !== 'string' || typeof ticket.expiresAt !== 'number') {
+    throw new RunError(401, '票證缺少編號');
+  }
+  const used = (await storage.get(USED_TICKETS_KEY)) ?? {};
+  if (Object.hasOwn(used, ticket.id)) throw new RunError(401, '票證已使用過');
+  const nowSeconds = Math.floor(nowMs / 1000);
+  const live = Object.entries(used).filter(([, expiresAt]) => expiresAt + CLOCK_SKEW_SECONDS >= nowSeconds);
+  await storage.put(USED_TICKETS_KEY, { ...Object.fromEntries(live), [ticket.id]: ticket.expiresAt });
+}
+
 const view = (record) => ({ player: record.account, stats: record.stats, run: runView(record.run) });
 
 function requireCurrent(record, runId) {
@@ -36,11 +52,12 @@ function requireCurrent(record, runId) {
 }
 
 /**
- * account 是驗證過的 { id, name }。storage 提供 get(key) 與 put(key, value)。
+ * account 是驗證過的 { id, name, ticket }。storage 提供 get(key) 與 put(key, value)。
  * 同一帳號的請求必須依序執行（Durable Object 與本機伺服器各自保證）。
  */
 export async function handleAccountRequest(account, request, storage, { now = () => Date.now(), newId = () => crypto.randomUUID() } = {}) {
   try {
+    await consumeTicket(storage, account.ticket, now());
     const stored = await storage.get(RECORD_KEY);
     const record = { stats: { ...EMPTY_STATS }, run: null, ...stored, account: { id: account.id, name: account.name } };
     const { pathname } = new URL(request.url);

@@ -1,5 +1,10 @@
+import { rmSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
-import { API_ORIGIN, API_PORT, FAKE_LOBBY_DB, GAME_BASE, GAME_ORIGIN, GAME_PORT, LOBBY_ORIGIN, LOBBY_PORT, LOBBY_PUBLIC } from './lobbyTarget.mjs';
+import { API_ORIGIN, API_PORT, GAME_BASE, GAME_ORIGIN, GAME_PORT, LOBBY_ORIGIN, LOBBY_PORT, LOBBY_REPO, LOBBY_STATE } from './lobbyTarget.mjs';
+
+const lobbyState = resolve(LOBBY_STATE);
+if (!process.env.TEST_WORKER_INDEX) rmSync(lobbyState, { recursive: true, force: true });
 
 export default defineConfig({
   testDir: '.',
@@ -11,14 +16,18 @@ export default defineConfig({
   use: {
     baseURL: GAME_BASE,
     actionTimeout: 30_000,
-    viewport: { width: 1280, height: 900 },
     locale: 'zh-TW',
   },
+  projects: [
+    { name: 'desktop', use: { viewport: { width: 1280, height: 900 } } },
+    { name: 'mobile', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+  ],
   webServer: [
     {
-      command: `node tests/lobby/fakeLobby.mjs --public "${LOBBY_PUBLIC}" --db ${FAKE_LOBBY_DB} --port ${LOBBY_PORT} --reset`,
-      cwd: '../..',
+      command: `npx wrangler dev --local --port ${LOBBY_PORT} --ip localhost --local-upstream localhost:${LOBBY_PORT} --persist-to "${lobbyState}"`,
+      cwd: LOBBY_REPO,
       url: `${LOBBY_ORIGIN}/api/session`,
+      timeout: 120_000,
       reuseExistingServer: false,
     },
     {

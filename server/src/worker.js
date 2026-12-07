@@ -1,6 +1,6 @@
 /**
  * Cloudflare Worker 入口：驗票後把請求交給該大廳帳號專屬的 Durable Object。
- * 轉給 Durable Object 的是新建的請求，只帶驗證過的帳號，不帶用戶端的任何標頭。
+ * 轉給 Durable Object 的是新建的請求，只帶驗證過的帳號與票證編號，不帶用戶端的任何標頭。
  */
 import { createApp, handleAccountRequest } from './api.js';
 import { createLobbyVerifier } from './lobbyTicket.js';
@@ -19,7 +19,8 @@ function appFor(env) {
   return app;
 }
 
-export const encodeAccount = (account) => encodeURIComponent(JSON.stringify({ id: account.id, name: account.name }));
+export const encodeAccount = (account) =>
+  encodeURIComponent(JSON.stringify({ id: account.id, name: account.name, ticket: account.ticket }));
 export const decodeAccount = (value) => JSON.parse(decodeURIComponent(value));
 
 export async function forwardToPlayer(env, account, request) {

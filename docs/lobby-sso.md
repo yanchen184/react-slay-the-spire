@@ -15,17 +15,17 @@
 | `src/lobby/GameShell.js` | 「本機遊玩／大廳帳號」切換（網址 `#lobby`） |
 | `src/contexts/LobbyGameProvider.js` | 大廳模式的狀態：登入、對局、戰績；遊戲動作改送服務端 |
 | `src/lobby/LobbyAccountBar.js` | 帳號列：登入按鈕、唯讀名稱、戰績、錯誤與重試、登出 |
-| `server/src/lobbyTicket.js` | 驗票：簽章、`aud`、`iss`、期限、帳號格式 |
+| `server/src/lobbyTicket.js` | 驗票：簽章、`aud`、`iss`、期限、帳號格式、`jti` 格式 |
 | `server/src/run.js` | 用同一份 `src/game/reducer.js` 推進對局、只接受白名單動作、記戰績 |
-| `server/src/api.js` | 路由、來源白名單、CORS、請求大小上限 |
+| `server/src/api.js` | 路由、來源白名單、CORS、請求大小上限、已用過的票證編號 |
 | `server/src/worker.js` | Cloudflare Worker 入口與 `PlayerStore` |
 | `server/dev/localServer.mjs` | 本機跑同一份程式，資料放記憶體 |
 | `server/test/` | 服務端單元測試（`npm run test:server`） |
-| `tests/lobby/` | 測試用大廳、三台伺服器的 Playwright 設定、端對端實測 |
+| `tests/lobby/` | 大廳 worker、spire API、遊戲頁三台伺服器的 Playwright 設定與端對端實測 |
 
 ## API
 
-全部要帶 `Authorization: Bearer <票證>`；回應都是 `{ player, stats, run }`。`run` 只給牌堆張數（`piles`），不給抽牌堆順序。
+全部要帶 `Authorization: Bearer <票證>`，每張票證只能用一次（依 `jti`，每個帳號各自記錄到票證期限後 30 秒），所以每個請求都要向大廳拿新票；回應都是 `{ player, stats, run }`。`run` 只給牌堆張數（`piles`），不給抽牌堆順序。
 
 | 方法與路徑 | 內容 | 說明 |
 |---|---|---|
@@ -37,7 +37,7 @@
 
 | 狀態碼 | 何時 |
 |---|---|
-| 401 | 沒帶票、格式不符、簽章無效、找不到金鑰、過期、`aud` 不是 `spire`、`iss` 不符 |
+| 401 | 沒帶票、格式不符、簽章無效、找不到金鑰、過期、`aud` 不是 `spire`、`iss` 不符、缺 `jti`、票證已使用過 |
 | 403 | 瀏覽器來源不在 `ALLOWED_ORIGINS` |
 | 409 | `runId` 不是自己目前這局（「這局已不存在或已被取代」） |
 | 400 | 不在白名單的動作（「不支援的動作」）、現在不能做的動作（「這個動作現在不能做」）、JSON 錯誤 |
@@ -62,18 +62,21 @@
 2. `npx playwright install chromium`
 3. `npm run test:lobby`
 
-會同時開三台：測試大廳 8799（`tests/lobby/fakeLobby.mjs`，讀 `C:/Users/user/workspace/game-lobby/public` 的登入頁與 SDK，可用 `LOBBY_PUBLIC` 改）、spire API 8794、遊戲頁 3175。截圖與 `roundtrip.json` 寫到 `docs/screenshots/lobby-sso/`。測試大廳只在本機，不連正式大廳。
+會同時開三台：大廳 8799（game-lobby repo 的 worker，`wrangler dev --local`，repo 位置預設 `C:/Users/user/workspace/game-lobby`，用 `LOBBY_REPO` 改；資料放 `node_modules/.cache/lobby-ui/lobby-state`，每次執行前清空）、spire API 8794、遊戲頁 3175。大廳 repo 要先 `npm ci`。跑桌機（1280×900）與手機（390×844）兩個 project，截圖與 `roundtrip.json` 寫到 `docs/screenshots/lobby-sso/desktop/`、`docs/screenshots/lobby-sso/mobile/`。不連正式大廳。
+
+大廳跑在 localhost 時把 `http://localhost:*` 都當成已登記的遊戲來源，登入後只導回大廳同源或已登記的 https 遊戲來源，所以實測登入後停在大廳首頁，再回到遊戲頁。
 
 ## 部署缺口
 
 - `spire-api` Worker 未部署，只跑過 `wrangler deploy --dry-run`。
 - 正式建置要設 `REACT_APP_SPIRE_API`；GitHub Pages 部署流程目前沒有這個變數，所以上線後仍只有本機模式。
-- 大廳的遊戲清單要加 `spire`，大廳才會簽 `aud=spire` 的票。
-- 遊戲頁在 `yanchen184.github.io`；大廳 SDK 是否允許這個來源取票，未驗。若改放 `*.yanchen.app`，要同步改 `ALLOWED_ORIGINS`。
-- 登出後，已發出的票證在 5 分鐘期限內仍有效（無撤銷清單）。
+- 正式大廳的遊戲清單有 `spire`，但沒有 `origins`；`GET https://game.yanchen.app/api/ticket?aud=spire` 從 `https://yanchen184.github.io`、`https://spire.yanchen.app` 都回 403「不允許的來源。」。要在大廳 `src/games.json` 的 `spire` 加上遊戲頁的 origin 並重新部署大廳。
+- 大廳 session cookie 是 `SameSite=Lax; Domain=.yanchen.app`，從 `yanchen184.github.io` 發出的跨站 fetch 不會帶 cookie，所以遊戲頁要放在 `https://*.yanchen.app` 子網域，`ALLOWED_ORIGINS` 與大廳 `origins` 同步改成那個 origin。
+- `https://yanchen184.github.io/react-slay-the-spire/` 目前回 404。
+- 登出後，未用過的票證在 5 分鐘期限內仍有效（無撤銷清單）。
 
 ## 未驗
 
-- 真的大廳（game.yanchen.app）與 Cloudflare 上的 Worker、Durable Object。
+- 正式大廳（game.yanchen.app）與 Cloudflare 上的 Worker、Durable Object。端對端用的是同一份大廳程式碼跑在 `wrangler dev --local`。
 - 過期票證只有單元測試，端對端沒有等 5 分鐘。
-- `npm run test:lobby` 需要本機的大廳登入頁與 SDK，沒有放進 PR 的 CI。
+- `npm run test:lobby` 需要本機的 game-lobby repo，沒有放進 PR 的 CI。
