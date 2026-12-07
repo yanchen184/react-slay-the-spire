@@ -1,13 +1,13 @@
 {
   "files": {
-    "main.css": "/react-slay-the-spire/static/css/main.33e88f21.css",
-    "main.js": "/react-slay-the-spire/static/js/main.29871e4b.js",
+    "main.css": "/react-slay-the-spire/static/css/main.09385a6b.css",
+    "main.js": "/react-slay-the-spire/static/js/main.b347b9c7.js",
     "index.html": "/react-slay-the-spire/index.html",
-    "main.33e88f21.css.map": "/react-slay-the-spire/static/css/main.33e88f21.css.map",
-    "main.29871e4b.js.map": "/react-slay-the-spire/static/js/main.29871e4b.js.map"
+    "main.09385a6b.css.map": "/react-slay-the-spire/static/css/main.09385a6b.css.map",
+    "main.b347b9c7.js.map": "/react-slay-the-spire/static/js/main.b347b9c7.js.map"
   },
   "entrypoints": [
-    "static/css/main.33e88f21.css",
-    "static/js/main.29871e4b.js"
+    "static/css/main.09385a6b.css",
+    "static/js/main.b347b9c7.js"
   ]
 }
