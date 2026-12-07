@@ -7,15 +7,15 @@
 ## Requirements
 
 ### Requirement: 只在設定服務端時出現
-前端 SHALL 只在建置時設定 `REACT_APP_SPIRE_API` 時顯示「本機遊玩／大廳帳號」切換，且預設為本機遊玩。
+前端 SHALL 只在建置時設定 `REACT_APP_SPIRE_API` 時顯示「本機遊玩／大廳帳號」切換，有設定時預設為大廳帳號，網址 `#local` 為本機遊玩。
 
 #### Scenario: 未設定服務端
 - **WHEN** 建置時沒有 `REACT_APP_SPIRE_API`
 - **THEN** 只有本機遊玩，沒有模式切換
 
-#### Scenario: 預設本機模式（LOBBY-1）
-- **WHEN** 有設定服務端，開啟遊戲頁且網址沒有 `#lobby`
-- **THEN** 顯示原本的選角畫面，不連大廳
+#### Scenario: 預設大廳帳號、`#local` 為本機模式（LOBBY-1）
+- **WHEN** 有設定服務端，開啟網站根目錄（大廳卡片的網址）
+- **THEN** 進入大廳帳號模式；網址為 `#local` 時顯示原本的選角畫面，不連大廳
 
 ### Requirement: 登入與名稱
 大廳帳號模式 SHALL 透過大廳 SDK 取得登入狀態；未登入時只顯示登入按鈕並導向大廳登入。登入後玩家名稱 SHALL 唯讀且來自大廳。

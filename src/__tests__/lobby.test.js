@@ -52,7 +52,16 @@ beforeEach(() => {
 });
 
 describe('模式切換', () => {
-  it('預設是本機模式，不連大廳，原有選角畫面照常', () => {
+  it('網址沒有 hash 時預設大廳帳號模式', async () => {
+    client.lobbySession.mockResolvedValue(null);
+    render(<GameShell />);
+    expect(screen.getByTestId('mode-lobby')).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByTestId('lobby-login-button')).toBeInTheDocument();
+    expect(screen.queryByText('選擇你的角色')).not.toBeInTheDocument();
+  });
+
+  it('#local 是本機模式，不連大廳，原有選角畫面照常', () => {
+    window.location.hash = '#local';
     render(<GameShell />);
     expect(screen.getByTestId('mode-local')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('選擇你的角色')).toBeInTheDocument();
