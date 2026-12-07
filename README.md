@@ -1,5 +1,5 @@
 # React Slay the Spire
-[![Deploy to GitHub Pages](https://github.com/yanchen184/react-slay-the-spire/actions/workflows/deploy.yml/badge.svg)](https://github.com/yanchen184/react-slay-the-spire/actions/workflows/deploy.yml)
+[![Deploy to Cloudflare](https://github.com/yanchen184/react-slay-the-spire/actions/workflows/deploy.yml/badge.svg)](https://github.com/yanchen184/react-slay-the-spire/actions/workflows/deploy.yml)
 
 基於《殺戮尖塔》(Slay the Spire) 的卡牌遊戲，使用 React 開發。這是一個結合了卡牌構築和 Roguelike 元素的回合制戰鬥遊戲。
 
@@ -14,7 +14,7 @@
 
 ## 在線演示
 
-🎮 [開始遊戲](https://yanchen184.github.io/react-slay-the-spire/)
+🎮 [開始遊戲](https://spire.yanchen.app/)（用遊戲王大廳帳號玩：https://spire.yanchen.app/#lobby）
 
 ## 遊戲介紹
 
@@ -48,7 +48,7 @@
 - JavaScript (ES6+)
 - CSS3
 - GitHub Actions (CI/CD)
-- GitHub Pages (部署)
+- Cloudflare Workers（前端靜態檔＋服務端 API，同一支 Worker `spire`）
 
 ## 開發指南
 
@@ -75,10 +75,12 @@ npm start
 npm run build
 ```
 
-部署至 GitHub Pages：
+部署到 Cloudflare（Worker `spire`，網域 spire.yanchen.app；需先 `npx wrangler login` 或設 `CLOUDFLARE_API_TOKEN`）：
 ```
 npm run deploy
 ```
+
+push 到 `main` 時 GitHub Actions 會跑測試與建置；repo 有 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` 兩個 secret 才會部署，沒有時只建置並留下警告。
 
 ## 項目結構
 

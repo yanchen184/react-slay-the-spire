@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import { createApp, handleAccountRequest } from '../src/api.js';
 import { createLobbyVerifier } from '../src/lobbyTicket.js';
-import { PlayerStore, decodeAccount, encodeAccount, forwardToPlayer } from '../src/worker.js';
+import worker, { PlayerStore, decodeAccount, encodeAccount, forwardToPlayer } from '../src/worker.js';
 import { nextCombatAction, seedRandom } from './autoplay.js';
 import { ISSUER, claims, createSigner } from './tickets.js';
 
@@ -218,6 +218,22 @@ describe('CORS', () => {
 });
 
 describe('Worker 轉送', () => {
+  it('非 /api/ 路徑回前端靜態檔，不驗票', async () => {
+    const assets = mock.fn(async () => new Response('<html></html>'));
+    const env = { ASSETS: { fetch: assets }, PLAYERS: { idFromName: () => { throw new Error('不該碰到 Durable Object'); } } };
+    const response = await worker.fetch(new Request('https://spire.yanchen.app/index.html'), env);
+    assert.equal(response.status, 200);
+    assert.equal(assets.mock.calls.length, 1);
+  });
+
+  it('/api/ 路徑走驗票，不回靜態檔', async () => {
+    const assets = mock.fn(async () => new Response('<html></html>'));
+    const env = { ASSETS: { fetch: assets }, LOBBY_ORIGIN: 'https://game.yanchen.app', ALLOWED_ORIGINS: 'https://spire.yanchen.app' };
+    const response = await worker.fetch(new Request('https://spire.yanchen.app/api/me'), env);
+    assert.equal(response.status, 401);
+    assert.equal(assets.mock.calls.length, 0);
+  });
+
   it('只轉送驗證過的帳號，用戶端自帶的帳號標頭不會傳到 Durable Object', async () => {
     const fetch = mock.fn(async () => new Response('{}'));
     const idFromName = mock.fn((name) => `id:${name}`);

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-用遊戲王大廳帳號玩殺戮尖塔：對局與戰績由 `spire-api` 服務端決定並保存，名稱固定為大廳暱稱。本機模式不受影響。設定與部署缺口見 `docs/lobby-sso.md`。
+用遊戲王大廳帳號玩殺戮尖塔：對局與戰績由 `spire` Worker 的服務端決定並保存，名稱固定為大廳暱稱。本機模式不受影響。設定與部署缺口見 `docs/lobby-sso.md`。
 
 ## Requirements
 

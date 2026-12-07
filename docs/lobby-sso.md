@@ -4,7 +4,7 @@
 
 ```
 遊戲頁 ──(大廳 SDK)──> 大廳 /api/ticket?aud=spire ──> 5 分鐘 ES256 票證
-遊戲頁 ──Bearer 票證──> spire-api Worker ──(JWKS 驗票)──> PlayerStore（每帳號一個 Durable Object）──> src/game/reducer.js
+遊戲頁 ──Bearer 票證──> spire Worker（/api/*） ──(JWKS 驗票)──> PlayerStore（每帳號一個 Durable Object）──> src/game/reducer.js
 ```
 
 ## 東西放哪
@@ -52,7 +52,7 @@
 | `REACT_APP_LOBBY_ORIGIN` | 前端建置環境變數 | `http://localhost:8799` | `https://game.yanchen.app` |
 | `REACT_APP_SPIRE_API` | 前端建置環境變數 | `http://localhost:8794` | 尚未部署，見部署缺口 |
 | `LOBBY_ORIGIN` | `server/wrangler.toml` `[vars]` | `http://localhost:8799` | `https://game.yanchen.app` |
-| `ALLOWED_ORIGINS` | `server/wrangler.toml` `[vars]`，逗號分隔 | `http://localhost:3175` | `https://yanchen184.github.io` |
+| `ALLOWED_ORIGINS` | `server/wrangler.toml` `[vars]`，逗號分隔 | `http://localhost:3175` | `https://spire.yanchen.app` |
 
 沒設 `REACT_APP_SPIRE_API` 時不顯示模式切換，畫面與原本相同；`REACT_APP_LOBBY_ORIGIN` 沒設時用 `https://game.yanchen.app`。
 
@@ -66,13 +66,18 @@
 
 大廳跑在 localhost 時把 `http://localhost:*` 都當成已登記的遊戲來源，登入後只導回大廳同源或已登記的 https 遊戲來源，所以實測登入後停在大廳首頁，再回到遊戲頁。
 
-## 部署缺口
+## 部署
 
-- `spire-api` Worker 未部署，只跑過 `wrangler deploy --dry-run`。
-- 正式建置要設 `REACT_APP_SPIRE_API`；GitHub Pages 部署流程目前沒有這個變數，所以上線後仍只有本機模式。
-- 正式大廳的遊戲清單有 `spire`，但沒有 `origins`；`GET https://game.yanchen.app/api/ticket?aud=spire` 從 `https://yanchen184.github.io`、`https://spire.yanchen.app` 都回 403「不允許的來源。」。要在大廳 `src/games.json` 的 `spire` 加上遊戲頁的 origin 並重新部署大廳。
-- 大廳 session cookie 是 `SameSite=Lax; Domain=.yanchen.app`，從 `yanchen184.github.io` 發出的跨站 fetch 不會帶 cookie，所以遊戲頁要放在 `https://*.yanchen.app` 子網域，`ALLOWED_ORIGINS` 與大廳 `origins` 同步改成那個 origin。
-- `https://yanchen184.github.io/react-slay-the-spire/` 目前回 404。
+| 項目 | 內容 |
+|---|---|
+| 網址 | https://spire.yanchen.app/（大廳帳號模式 `#lobby`） |
+| Worker | `spire`（`server/wrangler.toml`），自訂網域 spire.yanchen.app；`/api/*` 走驗票，其他路徑回 `build/` 靜態檔 |
+| 前端變數 | `.env.production` 的 `REACT_APP_SPIRE_API=https://spire.yanchen.app` |
+| 大廳登記 | game-lobby `src/games.json` 的 `spire`：`origins` 為 `https://spire.yanchen.app` |
+| 部署指令 | `npm run deploy`（建置後在 `server/` 跑 `wrangler deploy`） |
+
+遊戲頁放在 `*.yanchen.app`，是因為大廳 session cookie 是 `SameSite=Lax; Domain=.yanchen.app`，只有同站的請求帶得到。
+
 - 登出後，未用過的票證在 5 分鐘期限內仍有效（無撤銷清單）。
 
 ## 未驗
