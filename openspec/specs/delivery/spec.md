@@ -18,7 +18,7 @@
 
 #### Scenario: CI 設定（DELIVERY-3）
 - **WHEN** 檢查 `.github/workflows/ci.yml`
-- **THEN** 觸發條件是 `pull_request` 與手動執行，依序執行 `npm ci`、`npm test`、`npm run build`，權限只有讀取
+- **THEN** 觸發條件是 `pull_request` 與手動執行，以 Node 22 依序執行 `npm ci`、`npm test`、`npm run test:server`、`npm run build`，權限只有讀取
 
 ### Requirement: 發佈觸發
 系統 SHALL 在 push 到 `main`、手動執行部署流程或執行 `npm run deploy` 時發佈到 `gh-pages`；部署流程在測試通過後才建置與發佈。
