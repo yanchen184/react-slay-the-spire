@@ -5,7 +5,8 @@ import { LobbyGameProvider, useLobby } from '../contexts/LobbyGameProvider';
 import LobbyAccountBar from './LobbyAccountBar';
 import { SPIRE_API } from './lobbyClient';
 
-const currentMode = () => (SPIRE_API && window.location.hash === '#lobby' ? 'lobby' : 'local');
+/** 有服務端時預設大廳帳號（大廳卡片只能連到網站根目錄）；`#local` 是本機遊玩。 */
+const currentMode = () => (SPIRE_API && window.location.hash !== '#local' ? 'lobby' : 'local');
 
 function ModeTabs({ mode }) {
   return (

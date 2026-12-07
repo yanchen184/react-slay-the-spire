@@ -14,7 +14,7 @@
 
 ## 在線演示
 
-🎮 [開始遊戲](https://spire.yanchen.app/)（用遊戲王大廳帳號玩：https://spire.yanchen.app/#lobby）
+🎮 [開始遊戲](https://spire.yanchen.app/)（預設用遊戲王大廳帳號；本機遊玩：https://spire.yanchen.app/#local）
 
 ## 遊戲介紹
 

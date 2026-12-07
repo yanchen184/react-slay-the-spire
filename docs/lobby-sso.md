@@ -1,6 +1,6 @@
 # 殺戮尖塔接遊戲王大廳帳號
 
-用遊戲王大廳帳號玩殺戮尖塔：對局與戰績由服務端決定並保存，名稱固定為大廳暱稱。原本不登入的本機模式保留，仍是預設。
+用遊戲王大廳帳號玩殺戮尖塔：對局與戰績由服務端決定並保存，名稱固定為大廳暱稱。原本不登入的本機模式保留（網址 `#local`）。
 
 ```
 遊戲頁 ──(大廳 SDK)──> 大廳 /api/ticket?aud=spire ──> 5 分鐘 ES256 票證
@@ -12,7 +12,7 @@
 | 位置 | 內容 |
 |---|---|
 | `src/lobby/lobbyClient.js` | 載入大廳 SDK、取票、呼叫 spire API、錯誤訊息 |
-| `src/lobby/GameShell.js` | 「本機遊玩／大廳帳號」切換（網址 `#lobby`） |
+| `src/lobby/GameShell.js` | 「本機遊玩／大廳帳號」切換（預設大廳帳號，網址 `#local` 為本機遊玩） |
 | `src/contexts/LobbyGameProvider.js` | 大廳模式的狀態：登入、對局、戰績；遊戲動作改送服務端 |
 | `src/lobby/LobbyAccountBar.js` | 帳號列：登入按鈕、唯讀名稱、戰績、錯誤與重試、登出 |
 | `server/src/lobbyTicket.js` | 驗票：簽章、`aud`、`iss`、期限、帳號格式、`jti` 格式 |
@@ -50,7 +50,7 @@
 | 名稱 | 位置 | 本機實測 | 正式 |
 |---|---|---|---|
 | `REACT_APP_LOBBY_ORIGIN` | 前端建置環境變數 | `http://localhost:8799` | `https://game.yanchen.app` |
-| `REACT_APP_SPIRE_API` | 前端建置環境變數 | `http://localhost:8794` | 尚未部署，見部署缺口 |
+| `REACT_APP_SPIRE_API` | 前端建置環境變數 | `http://localhost:8794` | `https://spire.yanchen.app`（`.env.production`） |
 | `LOBBY_ORIGIN` | `server/wrangler.toml` `[vars]` | `http://localhost:8799` | `https://game.yanchen.app` |
 | `ALLOWED_ORIGINS` | `server/wrangler.toml` `[vars]`，逗號分隔 | `http://localhost:3175` | `https://spire.yanchen.app` |
 
@@ -70,10 +70,11 @@
 
 | 項目 | 內容 |
 |---|---|
-| 網址 | https://spire.yanchen.app/（大廳帳號模式 `#lobby`） |
+| 網址 | https://spire.yanchen.app/（預設大廳帳號模式；本機遊玩 `#local`） |
 | Worker | `spire`（`server/wrangler.toml`），自訂網域 spire.yanchen.app；`/api/*` 走驗票，其他路徑回 `build/` 靜態檔 |
 | 前端變數 | `.env.production` 的 `REACT_APP_SPIRE_API=https://spire.yanchen.app` |
-| 大廳登記 | game-lobby `src/games.json` 的 `spire`：`origins` 為 `https://spire.yanchen.app` |
+| 大廳登記 | game-lobby `src/games.json` 的 `spire`：`status` 為 `live`，`url` 為 `https://spire.yanchen.app/`，`origins` 為 `https://spire.yanchen.app` |
+| 正式實測 | `node tests/lobby/prod-verify.mjs <截圖目錄> desktop [card]`（手機改 `mobile`）：大廳註冊 → 進遊戲 → 打完一局 → 登出；`card` 從大廳卡片點進 |
 | 部署指令 | `npm run deploy`（建置後在 `server/` 跑 `wrangler deploy`） |
 
 遊戲頁放在 `*.yanchen.app`，是因為大廳 session cookie 是 `SameSite=Lax; Domain=.yanchen.app`，只有同站的請求帶得到。
@@ -82,6 +83,7 @@
 
 ## 未驗
 
-- 正式大廳（game.yanchen.app）與 Cloudflare 上的 Worker、Durable Object。端對端用的是同一份大廳程式碼跑在 `wrangler dev --local`。
+- 正式環境只跑 happy path（`tests/lobby/prod-verify.mjs`）；錯票、防作弊、跨帳號只在本機端對端驗過。2026-12-07 正式實測桌機 1440、手機 390：大廳註冊、身分、打贏第 1 層、第 2 層陣亡、戰績重新整理後保留、登出後 session 為 null。
+- 正式實測每次都註冊新帳號，大廳沒有刪帳號的 API，帳號會留在正式大廳。
 - 過期票證只有單元測試，端對端沒有等 5 分鐘。
 - `npm run test:lobby` 需要本機的 game-lobby repo，沒有放進 PR 的 CI。

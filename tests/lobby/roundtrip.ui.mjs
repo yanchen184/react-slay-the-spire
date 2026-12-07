@@ -144,11 +144,15 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
   const contextA = await browser.newContext(contextOptions);
   const page = await contextA.newPage();
 
-  // 1. 預設本機模式（原玩法）→ 切到大廳帳號 → 未登入 → 大廳註冊 → 回到大廳帳號模式
+  // 1. 網站根目錄預設大廳帳號（未登入）→ 本機模式（原玩法）→ 切回大廳帳號 → 大廳註冊 → 回到大廳帳號模式
   await page.goto('');
+  await expect(page.getByTestId('mode-lobby')).toHaveAttribute('aria-current', 'page');
+  await expect(account(page)).toHaveAttribute('data-status', 'signed-out');
+  await page.getByTestId('mode-local').click();
+  await expect(page).toHaveURL(/#local$/);
   await expect(page.getByTestId('mode-local')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('選擇你的角色')).toBeVisible();
-  await shot(page, '01-local-mode-default');
+  await shot(page, '01-local-mode');
   await page.getByTestId('mode-lobby').click();
   await expect(account(page)).toHaveAttribute('data-status', 'signed-out');
   await expect(page.getByText('選擇你的角色')).toHaveCount(0);
