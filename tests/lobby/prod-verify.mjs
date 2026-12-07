@@ -1,7 +1,8 @@
 /**
  * 正式環境實測：大廳註冊 → 進遊戲（直接開 https://spire.yanchen.app/，或 card 模式從大廳卡片點進）→ 打完一局 → 登出。
  * 用法：node tests/lobby/prod-verify.mjs <截圖目錄> desktop|mobile [card]
- * 每次註冊一個新的大廳帳號（email 寫在 result.json），大廳沒有刪帳號的 API，帳號會留著。
+ * 預設註冊一個新的大廳帳號（email 寫在 result.json），大廳沒有刪帳號的 API，帳號會留著。
+ * 設 SPIRE_PROD_EMAIL 時改登入這個既有帳號（密碼同下，暱稱須為同 profile 的「驗收桌機／驗收手機」）；大廳每個來源一小時最多註冊 10 次。
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, expect } from '@playwright/test';
@@ -14,9 +15,10 @@ const VIEW = PROFILE === 'mobile'
   ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
   : { viewport: { width: 1440, height: 900 } };
 const RUN = Date.now().toString(36);
-const user = { name: `驗收${PROFILE === 'mobile' ? '手機' : '桌機'}`, email: `spire-prod-${PROFILE}-${RUN}@example.test`, password: 'spire-prod-2026' };
+const EXISTING = process.env.SPIRE_PROD_EMAIL;
+const user = { name: `驗收${PROFILE === 'mobile' ? '手機' : '桌機'}`, email: EXISTING || `spire-prod-${PROFILE}-${RUN}@example.test`, password: 'spire-prod-2026' };
 const dir = `${OUT}/${PROFILE}`; mkdirSync(dir, { recursive: true });
-const ev = { run: RUN, profile: PROFILE, email: user.email, steps: {} };
+const ev = { run: RUN, profile: PROFILE, email: user.email, mode: EXISTING ? 'login' : 'register', steps: {} };
 let n = 0;
 const shot = async (page, name) => { await page.waitForTimeout(500); n += 1; await page.screenshot({ path: `${dir}/${String(n).padStart(2, '0')}-${name}.png`, fullPage: true }); };
 const account = (p) => p.getByTestId('lobby-account');
@@ -66,12 +68,13 @@ try {
     await page.getByTestId('lobby-login-button').click();
   }
   await expect(page).toHaveURL(/\/login(\.html)?/);
-  await page.locator('#tab-register').click();
-  const form = page.locator('#form-register');
-  await form.locator('input[name=name]').fill(user.name);
+  const panel = EXISTING ? 'login' : 'register';
+  await page.locator(`#tab-${panel}`).click();
+  const form = page.locator(`#form-${panel}`);
+  if (!EXISTING) await form.locator('input[name=name]').fill(user.name);
   await form.locator('input[name=email]').fill(user.email);
   await form.locator('input[name=password]').fill(user.password);
-  await shot(page, 'lobby-register');
+  await shot(page, `lobby-${panel}`);
   await form.locator('button[type=submit]').click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
   ev.steps.afterRegisterUrl = page.url();
@@ -80,7 +83,7 @@ try {
     await shot(page, 'lobby-signed-in');
     const card = page.locator('.card[data-id="spire"]');
     await card.scrollIntoViewIfNeeded();
-    ev.steps.cardText = (await card.innerText()).replace(/s+/g, " ").trim();
+    ev.steps.cardText = (await card.innerText()).replace(/\s+/g, " ").trim();
     await shot(page, "lobby-spire-card");
     const [popup] = await Promise.all([ctx.waitForEvent("page"), card.locator("a.btn-play").click()]);
     page = popup; page.on("pageerror", (e) => errors.push(String(e)));
@@ -95,7 +98,13 @@ try {
   ev.steps.statsBefore = await page.getByTestId('lobby-stats').innerText();
   ev.steps.session = await page.evaluate(async (u) => (await (await fetch(u, { credentials: 'include' })).json()), `${LOBBY}/api/session`);
   await shot(page, 'spire-signed-in');
-  // 3. 一局
+  // 3. 一局（既有帳號可能停在上一局的結束畫面）
+  if (await page.locator('.restart-button').isVisible()) {
+    await page.locator('.restart-button').click();
+    await expect(page.getByText('選擇你的角色')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('同步中…')).toHaveCount(0, { timeout: 15000 });
+    ev.steps.restartedPreviousRun = true;
+  }
   let r = await fromUi(page, () => page.getByText('鐵甲戰士').click());
   if (r.status !== 200) throw new Error('選角失敗');
   r = await fromUi(page, () => page.getByText('開始冒險').click());
@@ -122,6 +131,7 @@ try {
   await page.reload();
   await expect(account(page)).toHaveAttribute('data-status', 'signed-in', { timeout: 20000 });
   ev.steps.statsAfterReload = await page.getByTestId('lobby-stats').innerText();
+  if (ev.steps.statsAfterReload !== ev.steps.statsAfter) throw new Error('重新整理後戰績不同');
   // 5. 登出
   await page.getByTestId('lobby-logout-button').click();
   await page.waitForTimeout(1500);
