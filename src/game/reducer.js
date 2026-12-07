@@ -1,11 +1,11 @@
-import { charactersData } from '../data/characters';
-import { cardsData } from '../data/cards';
-import { firstCombatEnemies } from '../data/enemies';
+import { charactersData } from '../data/characters.js';
+import { cardsData } from '../data/cards.js';
+import { firstCombatEnemies } from '../data/enemies.js';
 import { v4 as uuidv4 } from 'uuid';
-import { ENEMY_BUFF_STRENGTH, HAND_SIZE, absorbDamage, enemyAttackDamage, tickDebuffs } from './rules';
-import { triggerPassives } from './orbs';
-import { applyCard, triggerPoison } from './cardEffects';
-import { createReward } from './rewards';
+import { ENEMY_BUFF_STRENGTH, HAND_SIZE, absorbDamage, enemyAttackDamage, tickDebuffs } from './rules.js';
+import { triggerPassives } from './orbs.js';
+import { applyCard, triggerPoison } from './cardEffects.js';
+import { createReward } from './rewards.js';
 
 export const GAME_STATE = {
   START: 'start',

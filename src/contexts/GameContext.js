@@ -4,7 +4,7 @@ import { ACTION_TYPES, GAME_STATE, gameReducer, initialState } from '../game/red
 export const ENEMY_ACTION_DELAY = 1000;
 export const PLAYER_TURN_DELAY = 500;
 
-const GameContext = createContext();
+export const GameContext = createContext();
 
 export const GameProvider = ({ children }) => {
   const [state, dispatch] = useReducer(gameReducer, initialState);

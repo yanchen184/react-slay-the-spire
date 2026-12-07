@@ -1,0 +1,128 @@
+.lobby-card {
+  margin: 0 auto 1rem;
+  max-width: 960px;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(236, 240, 241, 0.15);
+  border-radius: 12px;
+  background: var(--card-background);
+  color: var(--text-color);
+}
+
+.lobby-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.lobby-note {
+  margin: 0;
+  flex: 1 1 16rem;
+  opacity: 0.85;
+}
+
+.lobby-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lobby-name input {
+  width: 10rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid rgba(236, 240, 241, 0.2);
+  border-radius: 6px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font: inherit;
+}
+
+.lobby-stats {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.lobby-stats div {
+  text-align: center;
+}
+
+.lobby-stats dt {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.lobby-stats dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--energy-color);
+}
+
+.lobby-primary,
+.lobby-secondary {
+  padding: 0.45rem 1rem;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+}
+
+.lobby-primary:active,
+.lobby-secondary:active {
+  transform: scale(0.97);
+}
+
+.lobby-primary {
+  border: none;
+  background: var(--success-color);
+  color: #10251a;
+  font-weight: 700;
+}
+
+.lobby-secondary {
+  border: 1px solid rgba(236, 240, 241, 0.3);
+  background: transparent;
+  color: var(--text-color);
+}
+
+.lobby-error {
+  margin: 0.5rem 0 0;
+  color: var(--accent-color);
+}
+
+.lobby-link {
+  margin-left: 0.5rem;
+  border: none;
+  background: none;
+  color: var(--text-color);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.mode-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.mode-tabs a {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 240, 241, 0.2);
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.mode-tabs a[aria-current='page'] {
+  background: var(--secondary-color);
+  border-color: var(--energy-color);
+}
+
+@media (max-width: 600px) {
+  .lobby-stats {
+    gap: 0.6rem;
+  }
+}

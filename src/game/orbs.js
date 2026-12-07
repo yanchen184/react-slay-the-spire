@@ -1,4 +1,4 @@
-import { absorbDamage } from './rules';
+import { absorbDamage } from './rules.js';
 
 export const ORBS = {
   lightning: { name: '閃電', icon: '⚡', passive: 3, evoke: 8 }

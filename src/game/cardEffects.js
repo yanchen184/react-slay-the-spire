@@ -1,5 +1,5 @@
-import { absorbDamage, attackDamage } from './rules';
-import { channelOrb, evokeOrbs } from './orbs';
+import { absorbDamage, attackDamage } from './rules.js';
+import { channelOrb, evokeOrbs } from './orbs.js';
 
 const addStatus = (target, card, key, label, messages) => {
   if (card.effect !== key) return target;

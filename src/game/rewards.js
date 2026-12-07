@@ -1,4 +1,4 @@
-import { cardsData } from '../data/cards';
+import { cardsData } from '../data/cards.js';
 
 // 25 取自勝利畫面原本寫死的文字。
 export const VICTORY_GOLD = 25;
