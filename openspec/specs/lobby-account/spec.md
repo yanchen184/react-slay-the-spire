@@ -95,4 +95,5 @@
 | 畫面行為（模式切換、登入、名稱唯讀、送 `instanceId`、409、錯票、登出） | `src/__tests__/lobby.test.js` |
 | LOBBY-1 到 LOBBY-10 端對端 | `tests/lobby/roundtrip.ui.mjs`，`npm run test:lobby`，大廳用 game-lobby repo 的 worker（wrangler dev 本機模式，ad2d1fa 實測）；桌機 1280×900 與手機 390×844 截圖與 `roundtrip.json` 在 `docs/screenshots/lobby-sso/{desktop,mobile}/` |
 | Worker 可打包 | `wrangler deploy --dry-run`，綁定 `PLAYERS` Durable Object |
-| 未驗 | 正式大廳（game.yanchen.app 的遊戲清單 `spire` 沒有 `origins`，對任何來源都回 403）與 Cloudflare 環境；過期票證只有單元測試；登出後未用過的票在 5 分鐘內仍有效 |
+| 正式環境 | `node tests/lobby/prod-verify.mjs <dir> desktop\|mobile`（2026-12-08，桌機 1440×900 與手機 390×844 各一輪，皆 ok、無頁面錯誤）：大廳既有帳號登入→ https://spire.yanchen.app/ 顯示大廳暱稱→第 1 層勝利→選卡→第 2 層失敗→戰績在重新整理後不變→回大廳→登出後 `/api/session` 的 user 為 null |
+| 未驗 | 過期票證只有單元測試；登出後未用過的票在 5 分鐘內仍有效 |

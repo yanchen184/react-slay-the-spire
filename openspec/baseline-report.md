@@ -132,8 +132,10 @@
 | 服務端（`npm run test:server`） | 41 通過 |
 | 大廳 E2E desktop + mobile | 2/2 通過 |
 | bot 自我對戰門檻 | 全部在範圍內（§3） |
-| openspec（`OPENSPEC_TELEMETRY=0 npx -y @fission-ai/openspec@2.1.0 validate --specs --strict`） | 見合併後結果 |
-| 正式站實測（`node tests/lobby/prod-verify.mjs <dir> desktop\|mobile`） | 見合併後結果 |
+| openspec（`OPENSPEC_TELEMETRY=0 npx -y @fission-ai/openspec@2.1.0 validate --specs --strict`） | 全部通過 |
+| 部署 | PR #8 合併（0c04476）後 `npm run deploy`，Worker 版本 478a27c0-a118-40df-941d-063878ddd984 |
+| curl 正式站 | `/` 200；`main.8d11071e.js` 含 `0.3.0`；未登入 `/api/me` 401 |
+| 正式站實測（`node tests/lobby/prod-verify.mjs <dir> desktop\|mobile`，大廳既有帳號） | 桌機 1440 與手機 390 皆 ok、無頁面錯誤：登入→顯示大廳暱稱→第 1 層勝利（桌機 7 張牌、2 回合）→選卡→第 2 / 11 層→失敗→戰績「冒險 1、勝場 1、陣亡 1、最高層 2」重新整理後不變→回 game.yanchen.app→登出後 session user 為 null。截圖 01–10 存本機，未進 repo（含帳號畫面） |
 
 ## 7. 未做／待決
 
@@ -161,3 +163,6 @@
 | 敵人內容隨機 | 比對時固定種子或把敵人區列為不計分 |
 | Windows：`Set-Content` 破壞 UTF-8、node stdout 帶 BOM、Bash 不可用 | 腳本寫檔、輸出導到檔案再讀 |
 | sharp 未安裝 | 用 PIL 裁切量測 |
+| PowerShell `Get-Content` 不帶 `-Encoding UTF8` 會把中文讀成亂碼，傳進驗證腳本變成假失敗 | 讀設定一律帶 `-Encoding UTF8` |
+| 驗證腳本失敗卻 exit 0，CI／呼叫端看不出 | 失敗時設 `process.exitCode = 1` |
+| 規格寫「暫定設計」後，功能改了規格沒跟著改 | 合併當下用 code 的常數（樓層表、金幣區間）逐條核規格 |
