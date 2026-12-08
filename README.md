@@ -19,6 +19,17 @@
 
 🎮 [開始遊戲](https://spire.yanchen.app/)（預設用遊戲王大廳帳號；本機遊玩：https://spire.yanchen.app/#local）
 
+## 影片
+
+用 Playwright 錄正式站真實畫面剪成，兩支都在 [播放頁](https://html.yanchen.app/spire-videos/)：
+
+| 影片 | 長度 | 內容 |
+|------|------|------|
+| [宣傳片](https://spire.yanchen.app/media/spire-promo.mp4) | 54 秒 | 大廳進場、選角、戰鬥、選卡獎勵、菁英、營火、頭目、通關 |
+| [驗收片](https://spire.yanchen.app/media/spire-acceptance.mp4) | 75 秒 | 從遊戲王大廳登入，一局打到結算，疊步驟字幕 |
+
+重錄與重剪：`SPIRE_ACCOUNTS=<帳號檔> node scripts/video/record-run.mjs <輸出目錄>` 錄一局，`node scripts/video/edit.mjs <錄影目錄> <成片目錄>` 剪出兩支 mp4。
+
 ## 遊戲介紹
 
 在這款遊戲中，你需要:

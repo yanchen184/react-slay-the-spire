@@ -44,7 +44,7 @@ const scoreCard = (card, state) => {
 
 const RARITY_RANK = { rare: 3, uncommon: 2, common: 1, basic: 0 };
 
-const strong = {
+export const strong = {
   chooseCard: (state) => {
     const options = state.hand
       .filter((card) => card.energy <= state.energy)
