@@ -17,9 +17,14 @@
   transform-origin: bottom center;
 }
 
+/* 上移放大的是裡面的牌，外框留在原位當滑鼠感應區；外框跟著移走的話，滑鼠停在牌下緣會反覆進出 hover。 */
 .card-container:hover {
-  transform: translateY(-30px) scale(1.1);
   z-index: 100 !important;
+}
+
+.card-container:hover > .card,
+.card-container:hover > .card.disabled {
+  transform: translateY(-30px) scale(1.1) !important;
 }
 
 .empty-hand {
@@ -44,8 +49,9 @@
     margin: 0 -25px;
   }
   
-  .card-container:hover {
-    transform: translateY(-20px) scale(1.05);
+  .card-container:hover > .card,
+  .card-container:hover > .card.disabled {
+    transform: translateY(-20px) scale(1.05) !important;
   }
 }
 
@@ -64,6 +70,11 @@
     min-width: 0;
     margin: 0;
     transform: none;
+  }
+
+  .card-container:hover > .card,
+  .card-container:hover > .card.disabled {
+    transform: none !important;
   }
 
   .card-container:last-child {
