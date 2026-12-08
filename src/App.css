@@ -113,3 +113,23 @@
     margin-top: 20px;
   }
 }
+
+/* 矮螢幕桌機（1280x720、1366x768）：戰鬥畫面不捲動就要看到手牌與結束回合鈕 */
+@media (min-width: 769px) and (max-height: 820px) {
+  .app-header {
+    padding: 6px 25px;
+  }
+
+  .app-header h1 {
+    font-size: 1.6rem;
+  }
+
+  .app-toolbar {
+    margin-top: 8px;
+  }
+
+  .game-container {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}

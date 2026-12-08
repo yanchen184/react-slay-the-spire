@@ -201,3 +201,25 @@
     font-size: 1.1rem;
   }
 }
+
+@media (min-width: 769px) and (max-height: 820px) {
+  .card {
+    width: 170px;
+    height: 230px;
+  }
+
+  .card-name {
+    font-size: 1.2rem;
+    max-width: 110px;
+  }
+
+  .card-energy {
+    width: 30px;
+    height: 30px;
+    font-size: 1.15rem;
+  }
+
+  .card-description {
+    font-size: 1rem;
+  }
+}

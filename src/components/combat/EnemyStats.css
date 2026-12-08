@@ -271,3 +271,29 @@
     font-size: 1rem;
   }
 }
+
+@media (min-width: 769px) and (max-height: 820px) {
+  .enemy-stats {
+    gap: 16px;
+  }
+
+  .enemy-name-container {
+    margin-bottom: 6px;
+  }
+
+  .enemy-name {
+    font-size: 1.5rem;
+  }
+
+  .enemy-intent {
+    padding: 8px 14px;
+  }
+
+  .intent-name {
+    font-size: 1.4rem;
+  }
+
+  .intent-text {
+    font-size: 1.9rem;
+  }
+}
