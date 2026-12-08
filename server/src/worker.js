@@ -4,6 +4,7 @@
  */
 import { createApp, handleAccountRequest } from './api.js';
 import { createLobbyVerifier } from './lobbyTicket.js';
+import { withRange } from './range.js';
 
 const ACCOUNT_HEADER = 'x-lobby-account';
 
@@ -32,10 +33,12 @@ export async function forwardToPlayer(env, account, request) {
   return stub.fetch(new Request(request.url, init));
 }
 
-/** 前端靜態檔與 API 同一個 Worker：只有 /api/ 走驗票，其他交給靜態檔。 */
+/** 前端靜態檔與 API 同一個 Worker：只有 /api/ 走驗票，/media/ 的影片補上 Range 支援，其他交給靜態檔。 */
 export default {
-  fetch(request, env) {
-    if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/media/')) return withRange(request, await env.ASSETS.fetch(request));
+    if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     return appFor(env)(request);
   },
 };
