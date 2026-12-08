@@ -2,12 +2,13 @@
  * 大廳帳號端對端實測：大廳 worker（LOBBY_REPO，wrangler dev 本機模式）＋本機服務端（localServer.mjs）＋實際遊戲頁。
  * 每次呼叫服務端都向大廳拿新票證（票證只能用一次）。截圖與 roundtrip.json 依 project 寫到 SCREENSHOT_DIR/<project>。
  */
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { API_ORIGIN, GAME_BASE, GAME_ORIGIN, LOBBY_ORIGIN, LOBBY_REPO, SCREENSHOT_DIR } from './lobbyTarget.mjs';
 
 const RUN = Date.now().toString(36);
-const PASSWORD = 'spire-lobby-2026';
+const PASSWORD = process.env.LOBBY_TEST_PASSWORD ?? `Test-${randomUUID()}`;
 const AUD = 'spire';
 const ACTIONS_PATH = '/api/runs/current/actions';
 const MAX_STEPS = 400;
