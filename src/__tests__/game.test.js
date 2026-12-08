@@ -1,25 +1,36 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from '../App';
-import { GameProvider, useGameContext } from '../contexts/GameContext';
-import { firstCombatEnemies } from '../data/enemies';
+import { GameContext, GameProvider, useGameContext } from '../contexts/GameContext';
+import { ACTION_TYPES, GAME_STATE, gameReducer, initialState, pileCounts } from '../game/reducer';
 
-const ATTACK = 0;
-const DEFEND = 0.5;
-const BUFF = 0.9;
+const CHARACTER_ID = { 鐵甲戰士: 'ironclad', 沉默獵手: 'silent', 故障機器人: 'defect' };
 
-let queue;
-let roll;
+/** 用 reducer 模擬開局，找出第一個符合條件的種子，讓 UI 測試能指定敵人與起手牌。 */
+const opening = (characterId, seed) => [
+  { type: ACTION_TYPES.SELECT_CHARACTER, payload: characterId },
+  { type: ACTION_TYPES.START_GAME, payload: { seed } }
+].reduce(gameReducer, initialState);
+
+const findSeed = (character, predicate) => {
+  for (let seed = 1; seed < 20000; seed += 1) {
+    if (predicate(opening(CHARACTER_ID[character], seed))) return seed;
+  }
+  throw new Error(`找不到符合條件的種子：${character}`);
+};
+
+const count = (state, id) => state.hand.filter((c) => c.id === id).length;
+const vs = (enemyId, moveId) => (s) => s.currentEnemy.id === enemyId && (!moveId || s.currentEnemy.intent.id === moveId);
 
 const wait = (ms) => act(() => { jest.advanceTimersByTime(ms); });
-const cards = () => [...document.querySelectorAll('.card')];
+const cards = () => [...document.querySelectorAll('.hand-container .card')];
 const cardNames = () => cards().map((c) => c.querySelector('.card-name').textContent);
 const health = (who) => Number(document.querySelector(`.health-bar.${who} .health-text`).textContent.split(' / ')[0]);
-const block = (who) => Number(document.querySelector(`.${who}-stats .status-effect.block .effect-value`)?.textContent ?? 0);
-const enemyPick = (enemyId) => (firstCombatEnemies.findIndex((e) => e.id === enemyId) + 0.5) / firstCombatEnemies.length;
-const debuff = (who, key) => Number(document.querySelector(`.${who}-stats .status-effect.${key} .effect-value`)?.textContent ?? 0);
+const status = (who, key) => Number(document.querySelector(`.${who}-stats .status-effect.${key} .effect-value`)?.textContent ?? 0);
 const energy = () => document.querySelector('.energy-text').textContent;
 const turn = () => document.querySelector('.turn-value').textContent;
+const intentText = () => document.querySelector('.enemy-intent .intent-text')?.textContent;
+const pile = (kind) => document.querySelector(`.pile.${kind}`)?.textContent;
 const click = (text) => fireEvent.click(screen.getByText(text));
 
 const play = (name, gap = 100) => {
@@ -35,20 +46,21 @@ const endTurn = () => {
   wait(1500);
 };
 
-// intent 同時決定起手牌：ATTACK 時牌組倒序，DEFEND 與 BUFF 時照原順序。
-const start = (character, enemyId, intent) => {
-  render(<GameProvider><App /></GameProvider>);
+let ctx;
+const Probe = () => { ctx = useGameContext(); return null; };
+
+/** 以指定種子開局；回傳該種子，方便同一局再用 reducer 對照。 */
+const start = (character, predicate = () => true) => {
+  const seed = findSeed(character, predicate);
+  render(<GameProvider createSeed={() => seed}><Probe /><App /></GameProvider>);
   click(character);
-  queue = [enemyPick(enemyId)];
-  roll = intent;
   click('開始冒險');
+  return seed;
 };
 
 beforeEach(() => {
   jest.useFakeTimers('modern');
-  queue = [];
-  roll = ATTACK;
-  jest.spyOn(Math, 'random').mockImplementation(() => (queue.length ? queue.shift() : roll));
+  ctx = undefined;
 });
 
 afterEach(() => {
@@ -58,51 +70,57 @@ afterEach(() => {
 
 describe('戰鬥', () => {
   test.each([
-    ['鐵甲戰士', 80, ['重擊', '防禦', '防禦', '防禦', '防禦']],
-    ['沉默獵手', 70, ['制敵', '防禦', '防禦', '防禦', '防禦']],
-    ['故障機器人', 75, ['二重施法', '電擊', '防禦', '防禦', '防禦']],
-  ])('COMBAT-1 %s 以 %i 血、3 能量、5 張手牌開局', (name, hp, hand) => {
-    start(name, 'jaw_worm', ATTACK);
+    ['鐵甲戰士', 80, 5, '燃燒之血'],
+    ['沉默獵手', 70, 7, '蛇之戒指'],
+    ['故障機器人', 75, 5, '破裂核心']
+  ])('COMBAT-1 %s 以 %i 血、3 能量、%i 張手牌開局，並顯示遺物', (name, hp, handSize, relic) => {
+    start(name);
     expect(health('player')).toBe(hp);
     expect(energy()).toBe('3 / 3 能量');
-    expect(cardNames()).toEqual(hand);
+    expect(cards()).toHaveLength(handSize);
+    expect(document.querySelector('.player-relic .relic-name').textContent).toContain(relic);
+    expect(pile('draw')).toContain(String(ctx.deck.length - handSize));
+    expect(pile('discard')).toContain('0');
   });
 
-  test('COMBAT-2 打擊扣 1 能量、造成 6 點傷害並離開手牌', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
+  test('COMBAT-2 打擊扣 1 能量、造成 6 點傷害、離開手牌並進棄牌堆', () => {
+    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 1);
+    const hp = health('enemy');
     play('打擊');
-    expect(health('enemy')).toBe(36);
+    expect(health('enemy')).toBe(hp - 6);
     expect(energy()).toBe('2 / 3 能量');
     expect(cards()).toHaveLength(4);
+    expect(pile('discard')).toContain('1');
   });
 
   test('COMBAT-3 能量不足時不能出牌', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
+    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 4);
+    const hp = health('enemy');
     play('打擊'); play('打擊'); play('打擊'); play('打擊');
-    expect(health('enemy')).toBe(24);
+    expect(health('enemy')).toBe(hp - 18);
     expect(cards()).toHaveLength(2);
+    expect(energy()).toBe('0 / 3 能量');
   });
 
-  test('COMBAT-4 格擋先吸收敵人攻擊', () => {
-    start('鐵甲戰士', 'jaw_worm', ATTACK);
-    expect(screen.getByText('攻擊 8')).toBeInTheDocument();
+  test('COMBAT-4 意圖顯示招式名與傷害；格擋先吸收敵人攻擊，下回合開始清除', () => {
+    start('鐵甲戰士', (s) => vs('jaw_worm', 'chomp')(s) && count(s, 'defend') >= 1);
+    expect(document.querySelector('.enemy-intent .intent-name').textContent).toBe('啃咬');
+    expect(intentText()).toBe('⚔️ 11');
     play('防禦');
+    expect(status('player', 'block')).toBe(5);
     endTurn();
-    expect(health('player')).toBe(77);
-    expect(block('player')).toBe(0);
+    expect(health('player')).toBe(80 - 6);
+    expect(status('player', 'block')).toBe(0);
   });
 
-  test('COMBAT-5 敵人的格擋先吸收玩家攻擊', () => {
-    start('鐵甲戰士', 'jaw_worm', DEFEND);
-    endTurn();
-    expect(block('enemy')).toBe(7);
-    play('重擊');
-    expect(block('enemy')).toBe(0);
-    expect(health('enemy')).toBe(41);
+  test('COMBAT-5 非攻擊意圖顯示類型：邪教徒第一回合唸咒（強化）', () => {
+    start('鐵甲戰士', vs('cultist'));
+    expect(document.querySelector('.enemy-intent').classList).toContain('buff');
+    expect(intentText()).toBe('💪 強化');
   });
 
   test('COMBAT-6 結束回合後敵人行動，玩家補滿能量並抽 5 張', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
+    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 1);
     play('打擊');
     click('結束回合');
     expect(turn()).toBe('敵人');
@@ -112,99 +130,70 @@ describe('戰鬥', () => {
     expect(turn()).toBe('玩家');
     expect(energy()).toBe('3 / 3 能量');
     expect(cards()).toHaveLength(5);
+    expect(ctx.turn).toBe(2);
   });
 
   test('COMBAT-7 抽牌堆用完後重用棄牌堆', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
+    start('鐵甲戰士', vs('jaw_worm'));
     endTurn();
     endTurn();
     expect(cards()).toHaveLength(5);
+    expect(Number(pile('draw').match(/\d+/)[0]) + Number(pile('discard').match(/\d+/)[0])).toBe(5);
   });
 
-  test('COMBAT-10 玩家的格擋在敵人攻擊後保留到敵人回合結束，下個玩家回合開始時清除', () => {
-    start('鐵甲戰士', 'jaw_worm', ATTACK);
-    roll = BUFF;
-    play('防禦'); play('防禦'); play('防禦');
-    click('結束回合');
-    wait(1000);
-    expect(block('player')).toBe(7);
-    expect(health('player')).toBe(80);
-    wait(500);
-    expect(block('player')).toBe(0);
-  });
-
-  test('COMBAT-11 敵人的格擋保留到玩家回合，敵人下次行動前清除', () => {
-    start('鐵甲戰士', 'jaw_worm', DEFEND);
-    endTurn();
-    expect(block('enemy')).toBe(7);
-    endTurn();
-    expect(block('enemy')).toBe(7);
-  });
-
-  test('COMBAT-8 重擊給予 2 層易傷，易傷期間攻擊傷害 ×1.5 並在敵人回合結束時遞減', () => {
-    start('鐵甲戰士', 'jaw_worm', ATTACK);
-    roll = BUFF;
+  test('COMBAT-8 重擊造成 8 點傷害並給予 2 層易傷，易傷期間攻擊 ×1.5、敵人回合結束時遞減', () => {
+    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'bash') === 1 && count(s, 'strike') >= 1);
+    const hp = health('enemy');
     play('重擊');
-    expect(health('enemy')).toBe(34);
-    expect(debuff('enemy', 'vulnerable')).toBe(2);
-    endTurn();
-    expect(debuff('enemy', 'vulnerable')).toBe(1);
+    expect(health('enemy')).toBe(hp - 8);
+    expect(status('enemy', 'vulnerable')).toBe(2);
     play('打擊');
-    expect(health('enemy')).toBe(25);
+    expect(health('enemy')).toBe(hp - 8 - 9);
     endTurn();
-    expect(debuff('enemy', 'vulnerable')).toBe(0);
-    expect(document.querySelector('.enemy-stats .status-effect.vulnerable')).toBeNull();
+    expect(status('enemy', 'vulnerable')).toBe(1);
   });
 
-  test('COMBAT-9 制敵給予 1 層虛弱，敵人攻擊傷害 ×0.75 且意圖顯示調整後數值', () => {
-    start('沉默獵手', 'jaw_worm', ATTACK);
-    expect(screen.getByText('攻擊 8')).toBeInTheDocument();
+  test('COMBAT-9 制敵給予 1 層虛弱，敵人攻擊 ×0.75 且意圖顯示調整後數值', () => {
+    start('沉默獵手', (s) => vs('jaw_worm', 'chomp')(s) && count(s, 'neutralize') === 1);
+    expect(intentText()).toBe('⚔️ 11');
     play('制敵');
-    expect(debuff('enemy', 'weak')).toBe(1);
-    expect(screen.getByText('攻擊 6')).toBeInTheDocument();
+    expect(status('enemy', 'weak')).toBe(1);
+    expect(intentText()).toBe('⚔️ 8');
     endTurn();
-    expect(health('player')).toBe(64);
-    expect(debuff('enemy', 'weak')).toBe(0);
-    endTurn();
-    expect(health('player')).toBe(56);
+    expect(health('player')).toBe(70 - 8);
   });
 
-  test('COMBAT-12 電擊充能閃電球，二重施法釋放它 2 次各造成 8 點傷害', () => {
-    start('故障機器人', 'jaw_worm', ATTACK);
-    expect(document.querySelectorAll('.player-stats .orb.empty')).toHaveLength(3);
-    play('電擊');
+  test('COMBAT-12 破裂核心開局充能 1 顆閃電球；電擊再充能，二重施法釋放最早那顆 2 次各 7 點', () => {
+    start('故障機器人', (s) => vs('jaw_worm')(s) && count(s, 'zap') >= 1 && count(s, 'dualcast') === 1);
     expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
+    play('電擊');
+    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(2);
+    const hp = health('enemy');
     play('二重施法');
     expect(energy()).toBe('1 / 3 能量');
-    expect(health('enemy')).toBe(26);
-    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(0);
+    expect(health('enemy')).toBe(hp - 14);
+    expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
   });
 
-  test('COMBAT-13 閃電球在玩家回合結束時造成 3 點傷害且留在槽位', () => {
-    start('故障機器人', 'jaw_worm', ATTACK);
-    roll = BUFF;
-    play('電擊');
+  test('COMBAT-13 閃電球在玩家回合結束時造成 2 點傷害且留在槽位', () => {
+    start('故障機器人', vs('jaw_worm'));
+    const hp = health('enemy');
     click('結束回合');
-    expect(health('enemy')).toBe(39);
+    expect(health('enemy')).toBe(hp - 2);
     wait(1500);
     expect(document.querySelectorAll('.player-stats .orb.lightning')).toHaveLength(1);
   });
 
-  test('COMBAT-14 敵人增益獲得 2 點力量，之後每次攻擊多 2 點傷害', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
-    roll = ATTACK;
+  test('COMBAT-14 玩家狀態以徽章顯示：敵人施加的虛弱出現在玩家面板', () => {
+    start('鐵甲戰士', vs('acid_slime', 'lick'));
     endTurn();
-    expect(debuff('enemy', 'strength')).toBe(2);
-    expect(screen.getByText('攻擊 10')).toBeInTheDocument();
-    expect(health('player')).toBe(80);
-    endTurn();
-    expect(health('player')).toBe(70);
+    expect(status('player', 'weak')).toBe(1);
   });
 });
 
 describe('流程', () => {
   const win = () => {
-    for (let i = 0; i < 20 && !screen.queryByText('勝利！'); i += 1) {
+    for (let i = 0; i < 30 && !screen.queryByText('勝利！'); i += 1) {
       while (cards().some((c) => c.matches('.attack:not(.disabled)'))) {
         play(cards().find((c) => c.matches('.attack:not(.disabled)')).querySelector('.card-name').textContent);
       }
@@ -213,7 +202,7 @@ describe('流程', () => {
   };
 
   const lose = () => {
-    for (let i = 0; i < 20 && !screen.queryByText('遊戲結束'); i += 1) {
+    for (let i = 0; i < 60 && !screen.queryByText('遊戲結束'); i += 1) {
       click('結束回合');
       wait(1000);
       if (!screen.queryByText('遊戲結束')) wait(500);
@@ -226,33 +215,33 @@ describe('流程', () => {
   });
 
   test('FLOW-2 可以打到勝利', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
+    start('鐵甲戰士', vs('jaw_worm'));
     win();
     expect(screen.getByText('你擊敗了 顎蟲！')).toBeInTheDocument();
   });
 
   test('FLOW-3 血量歸零時失敗，可以重新開始', () => {
-    start('鐵甲戰士', 'jaw_worm', ATTACK);
+    start('鐵甲戰士', vs('jaw_worm'));
     lose();
     expect(screen.getByText('你被 顎蟲 擊敗了！')).toBeInTheDocument();
-    wait(500);
     click('重新開始');
     expect(screen.getByText('選擇你的角色')).toBeInTheDocument();
     expect(screen.getByText('開始冒險')).toBeDisabled();
   });
 
   test('FLOW-4 雙擊間隔小於 300ms 才出牌', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
+    start('鐵甲戰士', (s) => vs('jaw_worm')(s) && count(s, 'strike') >= 3);
+    const hp = health('enemy');
     play('打擊', 300);
-    expect(health('enemy')).toBe(42);
+    expect(health('enemy')).toBe(hp);
     play('打擊', 299);
-    expect(health('enemy')).toBe(36);
+    expect(health('enemy')).toBe(hp - 6);
     play('打擊', 0);
-    expect(health('enemy')).toBe(30);
+    expect(health('enemy')).toBe(hp - 12);
   });
 
   test('FLOW-5 敵人行動後到玩家回合開始前，結束回合按鈕維持停用，下一輪剛好 5 張手牌', () => {
-    start('鐵甲戰士', 'jaw_worm', BUFF);
+    start('鐵甲戰士', vs('jaw_worm'));
     click('結束回合');
     wait(1000);
     expect(turn()).toBe('敵人');
@@ -262,107 +251,121 @@ describe('流程', () => {
     expect(turn()).toBe('玩家');
     expect(cards()).toHaveLength(5);
     wait(1500);
-    expect(turn()).toBe('玩家');
     expect(cards()).toHaveLength(5);
   });
 
   test('FLOW-5 同一次事件內連呼叫兩次結束回合，敵人只行動一次', () => {
-    let ctx;
-    const Probe = () => { ctx = useGameContext(); return null; };
-    render(<GameProvider><Probe /><App /></GameProvider>);
-    click('鐵甲戰士');
-    queue = [enemyPick('jaw_worm')];
-    roll = ATTACK;
-    click('開始冒險');
-    const damage = ctx.currentEnemy.intent.value;
+    start('鐵甲戰士', vs('jaw_worm', 'chomp'));
     const { endTurn: end } = ctx;
     act(() => { end(); end(); });
     wait(1500);
-    expect(health('player')).toBe(80 - damage);
+    expect(health('player')).toBe(80 - 11);
     expect(turn()).toBe('玩家');
     expect(cards()).toHaveLength(5);
   });
 
   test('FLOW-6 失敗後立刻重新開始不會白屏，再開新局一切正常', () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
-    start('鐵甲戰士', 'jaw_worm', ATTACK);
+    start('鐵甲戰士', vs('jaw_worm'));
     lose();
     click('重新開始');
     wait(2000);
-    expect(document.querySelector('.app')).not.toBeNull();
     expect(screen.getByText('選擇你的角色')).toBeInTheDocument();
     click('沉默獵手');
     click('開始冒險');
     wait(2000);
     expect(health('player')).toBe(70);
     expect(turn()).toBe('玩家');
-    expect(cards()).toHaveLength(5);
+    expect(cards()).toHaveLength(7);
     const crashes = errors.mock.calls.filter(([m]) => !String(m).includes('ReactDOMTestUtils.act'));
     expect(crashes).toEqual([]);
   });
 
-  const startWithProbe = (character, enemyId, intent) => {
-    let ctx;
-    const Probe = () => { ctx = useGameContext(); return null; };
-    render(<GameProvider><Probe /><App /></GameProvider>);
-    click(character);
-    queue = [enemyPick(enemyId)];
-    roll = intent;
-    click('開始冒險');
-    return () => ctx;
-  };
-
-  test('FLOW-9 勝利發放 25 金幣並可從本角色卡牌選 1 張加入牌組', () => {
-    const ctx = startWithProbe('鐵甲戰士', 'jaw_worm', BUFF);
-    win();
-    expect(screen.getByText('+25 金幣')).toBeInTheDocument();
-    expect(screen.getByText('目前金幣：25')).toBeInTheDocument();
-    const choices = screen.getAllByRole('button').filter((b) => b.classList.contains('reward-card'));
-    expect(choices.map((b) => b.querySelector('.reward-card-name').textContent)).toEqual(['憤怒', '肉體撞擊', '燃燒']);
-
-    click('燃燒');
-    expect(screen.getByText('已加入牌組：燃燒')).toBeInTheDocument();
-    choices.forEach((b) => expect(b).toBeDisabled());
-    expect(ctx().deck).toHaveLength(11);
-    expect(ctx().deck.filter((c) => c.id === 'inflame')).toHaveLength(1);
+  test('FLOW-8 第一層只會遇到普通敵人', () => {
+    [1, 2, 3, 4, 5, 6, 7, 8].forEach((seed) => {
+      expect(opening('ironclad', seed).currentEnemy.difficulty).toBe('easy');
+    });
+    start('鐵甲戰士');
+    expect(screen.queryByText('BOSS')).not.toBeInTheDocument();
+    expect(screen.queryByText('精英')).not.toBeInTheDocument();
   });
 
-  test('FLOW-10 繼續冒險進入第 2 層，保留生命值、金幣與牌組，再勝利累加金幣', () => {
-    const ctx = startWithProbe('鐵甲戰士', 'jaw_worm', BUFF);
+  test('FLOW-9 勝利發放金幣並可從本角色卡牌選 1 張加入牌組', () => {
+    start('鐵甲戰士', vs('jaw_worm'));
     win();
-    click('憤怒');
-    const hp = ctx().player.currentHealth;
-    queue = [enemyPick('cultist')];
+    const { gold, reward } = ctx;
+    expect(screen.getByText(`+${reward.gold} 金幣`)).toBeInTheDocument();
+    expect(screen.getByText(`目前金幣：${gold}`)).toBeInTheDocument();
+    const choices = screen.getAllByRole('button').filter((b) => b.classList.contains('reward-card'));
+    expect(choices).toHaveLength(3);
+
+    const name = choices[0].querySelector('.reward-card-name').textContent;
+    fireEvent.click(choices[0]);
+    expect(screen.getByText(`已加入牌組：${name}`)).toBeInTheDocument();
+    choices.forEach((b) => expect(b).toBeDisabled());
+    expect(ctx.deck).toHaveLength(11);
+  });
+
+  test('FLOW-10 繼續冒險進入第 2 層，保留生命值、金幣與牌組', () => {
+    start('鐵甲戰士', vs('jaw_worm'));
+    win();
+    const { gold } = ctx;
+    const hp = ctx.player.currentHealth;
     click('繼續冒險');
-    expect(screen.getByText('第 2 層')).toBeInTheDocument();
-    expect(screen.getByText('💰 25')).toBeInTheDocument();
-    expect(screen.getByText('邪教徒')).toBeInTheDocument();
+    expect(screen.getByText('第 2 / 11 層')).toBeInTheDocument();
+    expect(screen.getByText(`💰 ${gold}`)).toBeInTheDocument();
     expect(health('player')).toBe(hp);
     expect(turn()).toBe('玩家');
     expect(cards()).toHaveLength(5);
-    expect(ctx().deck.map((c) => c.id)).toContain('anger');
-
-    win();
-    expect(screen.getByText('你擊敗了 邪教徒！')).toBeInTheDocument();
-    expect(screen.getByText('目前金幣：50')).toBeInTheDocument();
   });
 
   test('FLOW-11 不選卡直接繼續冒險等於略過，牌組不變', () => {
-    const ctx = startWithProbe('沉默獵手', 'jaw_worm', BUFF);
+    start('沉默獵手', vs('jaw_worm'));
     win();
-    const deckSize = ctx().deck.length;
+    const deckSize = ctx.deck.length;
     click('繼續冒險');
-    expect(screen.getByText('第 2 層')).toBeInTheDocument();
-    expect(ctx().deck).toHaveLength(deckSize);
+    expect(screen.getByText('第 2 / 11 層')).toBeInTheDocument();
+    expect(ctx.deck).toHaveLength(deckSize);
+  });
+});
+
+describe('營火與通關畫面', () => {
+  const renderWith = (state, actions) => {
+    const value = { ...state, piles: pileCounts(state), ...actions, ACTION_TYPES, GAME_STATE };
+    render(<GameContext.Provider value={value}><App /></GameContext.Provider>);
+  };
+
+  const base = () => opening('ironclad', 1);
+
+  test('FLOW-12 營火顯示樓層與可回復量（最大生命 30%，不超過上限），按下呼叫休息', () => {
+    const rest = jest.fn();
+    const s = base();
+    renderWith({ ...s, gameState: GAME_STATE.REST, floor: 7, currentEnemy: null, player: { ...s.player, currentHealth: 40 } }, { rest });
+    expect(screen.getByText(/第 7 \/ 11 層/)).toBeInTheDocument();
+    click('休息：回復 24 點生命');
+    expect(rest).toHaveBeenCalledTimes(1);
   });
 
-  test.each([0, 0.999])('FLOW-8 第一場只從普通敵人挑選（亂數 %f）', (pick) => {
-    render(<GameProvider><App /></GameProvider>);
-    click('鐵甲戰士');
-    queue = [pick];
-    roll = BUFF;
-    click('開始冒險');
-    expect(screen.queryByText('BOSS')).not.toBeInTheDocument();
-    expect(screen.queryByText('精英')).not.toBeInTheDocument();
+  test('FLOW-12 生命接近上限時只回復到上限', () => {
+    const s = base();
+    renderWith({ ...s, gameState: GAME_STATE.REST, floor: 10, currentEnemy: null, player: { ...s.player, currentHealth: 75 } }, { rest: jest.fn() });
+    expect(screen.getByText('休息：回復 5 點生命')).toBeInTheDocument();
+  });
+
+  test('FLOW-13 擊敗首領顯示通關畫面，可以再玩一次', () => {
+    const restartGame = jest.fn();
+    const s = base();
+    renderWith({
+      ...s,
+      gameState: GAME_STATE.CLEARED,
+      floor: 11,
+      gold: 300,
+      reward: { gold: 80, cardChoices: [] },
+      currentEnemy: { ...s.currentEnemy, name: '守護者', currentHealth: 0 }
+    }, { restartGame });
+    expect(screen.getByText('通關！')).toBeInTheDocument();
+    expect(screen.getByText(/你擊敗了 守護者/)).toBeInTheDocument();
+    click('再玩一次');
+    expect(restartGame).toHaveBeenCalledTimes(1);
   });
 });

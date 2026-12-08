@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ACTION_TYPES, GAME_STATE, initialState } from '../game/reducer';
+import { ACTION_TYPES, GAME_STATE, initialState, pileCounts } from '../game/reducer';
 import { GameContext } from './GameContext';
 import {
   describeError,
@@ -108,7 +108,7 @@ export function LobbyGameProvider({ children }) {
   }, []);
 
   const game = useMemo(() => ({
-    ...(run ?? initialState),
+    ...(run ?? { ...initialState, piles: pileCounts(initialState) }),
     initGame: startNewRun,
     restartGame: startNewRun,
     selectCharacter,
@@ -117,6 +117,7 @@ export function LobbyGameProvider({ children }) {
     endTurn: () => act(ACTION_TYPES.END_TURN),
     chooseRewardCard: (cardId) => act(ACTION_TYPES.CHOOSE_REWARD_CARD, cardId),
     continueAdventure: () => act(ACTION_TYPES.CONTINUE_ADVENTURE),
+    rest: () => act(ACTION_TYPES.REST),
     ACTION_TYPES,
     GAME_STATE,
   }), [run, startNewRun, selectCharacter, act]);

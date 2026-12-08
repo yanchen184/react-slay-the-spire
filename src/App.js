@@ -4,15 +4,10 @@ import StartScreen from './components/screens/StartScreen';
 import CombatScreen from './components/screens/CombatScreen';
 import GameOverScreen from './components/screens/GameOverScreen';
 import VictoryScreen from './components/screens/VictoryScreen';
+import RestScreen from './components/screens/RestScreen';
+import ClearedScreen from './components/screens/ClearedScreen';
+import { GAME_STATE } from './game/reducer';
 import './App.css';
-
-// 遊戲狀態枚舉
-const GAME_STATE = {
-  START: 'start',
-  COMBAT: 'combat',
-  GAME_OVER: 'game_over',
-  VICTORY: 'victory'
-};
 
 function App({ toolbar = null, hideGame = false }) {
   const { gameState } = useGameContext();
@@ -28,26 +23,30 @@ function App({ toolbar = null, hideGame = false }) {
         return <GameOverScreen />;
       case GAME_STATE.VICTORY:
         return <VictoryScreen />;
+      case GAME_STATE.REST:
+        return <RestScreen />;
+      case GAME_STATE.CLEARED:
+        return <ClearedScreen />;
       default:
-        return <div>Loading...</div>;
+        return <div className="loading">載入中…</div>;
     }
   };
 
   return (
     <div className="app">
       <header className="app-header">
-        <h1>React Slay the Spire</h1>
-        <span className="version">v0.2.0</span>
+        <h1>React 殺戮尖塔</h1>
+        <span className="version">v0.3.0</span>
       </header>
       
-      {toolbar}
+      {toolbar && <div className="app-toolbar">{toolbar}</div>}
 
       <main className="game-container">
         {hideGame ? null : renderGameScreen()}
       </main>
       
       <footer className="app-footer">
-        <p>&copy; 2025 | React Implementation of Slay the Spire | <a href="https://github.com/yanchen184/react-slay-the-spire" target="_blank" rel="noopener noreferrer">GitHub</a></p>
+        <p>&copy; 2026 | React Implementation of Slay the Spire | <a href="https://github.com/yanchen184/react-slay-the-spire" target="_blank" rel="noopener noreferrer">GitHub</a></p>
       </footer>
     </div>
   );

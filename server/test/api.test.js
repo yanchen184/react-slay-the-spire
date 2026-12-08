@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, it, mock } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import { createApp, handleAccountRequest } from '../src/api.js';
 import { createLobbyVerifier } from '../src/lobbyTicket.js';
 import worker, { PlayerStore, decodeAccount, encodeAccount, forwardToPlayer } from '../src/worker.js';
-import { nextCombatAction, seedRandom } from './autoplay.js';
+import { nextCombatAction } from './autoplay.js';
 import { ISSUER, claims, createSigner } from './tickets.js';
 
 const GAME_ORIGIN = 'http://localhost:3175';
+/** 固定種子讓「打到勝利」等流程可重現。 */
+const SEED = 42;
 const signer = await createSigner();
-const EMPTY = { runs: 0, deaths: 0, combatsWon: 0, bestFloor: 0 };
+const EMPTY = { runs: 0, deaths: 0, combatsWon: 0, bestFloor: 0, runsWon: 0 };
 
-let random;
-afterEach(() => random?.mock.restore());
 
 function memoryStorage() {
   const data = new Map();
@@ -19,14 +19,14 @@ function memoryStorage() {
 }
 
 /** 與 dev/localServer.mjs 相同的組裝：每個帳號一份儲存。 */
-function setup() {
+function setup(seed = SEED) {
   const stores = new Map();
   let ids = 0;
   const storeFor = (id) => stores.get(id) ?? stores.set(id, memoryStorage()).get(id);
   const app = createApp({
     verify: createLobbyVerifier({ origin: ISSUER, fetcher: async () => ({ ok: true, json: async () => ({ keys: [signer.jwk] }) }) }),
     allowedOrigins: [GAME_ORIGIN],
-    dispatch: (account, request) => handleAccountRequest(account, request, storeFor(account.id), { now: () => 1_000, newId: () => `run-${++ids}` }),
+    dispatch: (account, request) => handleAccountRequest(account, request, storeFor(account.id), { now: () => 1_000, newId: () => `run-${++ids}`, newSeed: () => seed }),
   });
   return { app, stores };
 }
@@ -79,7 +79,6 @@ describe('API 身分', () => {
   });
 
   it('B 拿 A 的對局 id 出牌或結束回合都被拒，A 的對局不變', async () => {
-    random = seedRandom(9);
     const { app } = setup();
     const a = ticketFor('user-a', '阿明');
     const b = ticketFor('user-b', '小美');
@@ -97,7 +96,6 @@ describe('API 身分', () => {
 
 describe('API 一次性票證', () => {
   it('同一張票證第二次使用回 401，對局不變', async () => {
-    random = seedRandom(3);
     const { app } = setup();
     const ming = ticketFor('user-a', '阿明');
     const started = await startRun(app, ming);
@@ -139,7 +137,6 @@ describe('API 一次性票證', () => {
 
 describe('API 對局', () => {
   it('選角、出牌打到勝利、選獎勵、進第 2 層，戰績一路更新', async () => {
-    random = seedRandom(42);
     const { app } = setup();
     const ticket = ticketFor('user-a', '阿明');
     let body = await startRun(app, ticket);
@@ -155,7 +152,7 @@ describe('API 對局', () => {
       body = response.body;
     }
     assert.equal(body.run.gameState, 'victory');
-    assert.deepEqual(body.stats, { runs: 1, deaths: 0, combatsWon: 1, bestFloor: 1 });
+    assert.deepEqual(body.stats, { runs: 1, deaths: 0, combatsWon: 1, bestFloor: 1, runsWon: 0 });
 
     const picked = await act(app, ticket, body.run.id, 'CHOOSE_REWARD_CARD', body.run.reward.cardChoices[0]);
     assert.equal(picked.body.run.piles.deck, 11);
@@ -165,7 +162,6 @@ describe('API 對局', () => {
   });
 
   it('不能做的動作回 400，對局不變；前端不能自己觸發敵人行動', async () => {
-    random = seedRandom(4);
     const { app } = setup();
     const ticket = ticketFor('user-a', '阿明');
     const started = await startRun(app, ticket);

@@ -3,6 +3,7 @@
  * createApp 負責 CORS 與驗票；handleAccountRequest 只處理已驗證帳號自己的資料。
  */
 import { CLOCK_SKEW_SECONDS, TicketError } from './lobbyTicket.js';
+import { randomSeed } from '../../src/game/rng.js';
 import { EMPTY_STATS, RunError, applyAction, newRun, runView } from './run.js';
 
 const MAX_BODY_BYTES = 1024;
@@ -55,7 +56,7 @@ function requireCurrent(record, runId) {
  * account 是驗證過的 { id, name, ticket }。storage 提供 get(key) 與 put(key, value)。
  * 同一帳號的請求必須依序執行（Durable Object 與本機伺服器各自保證）。
  */
-export async function handleAccountRequest(account, request, storage, { now = () => Date.now(), newId = () => crypto.randomUUID() } = {}) {
+export async function handleAccountRequest(account, request, storage, { now = () => Date.now(), newId = () => crypto.randomUUID(), newSeed = randomSeed } = {}) {
   try {
     await consumeTicket(storage, account.ticket, now());
     const stored = await storage.get(RECORD_KEY);
@@ -68,7 +69,7 @@ export async function handleAccountRequest(account, request, storage, { now = ()
       // 只讀
     } else if (route === 'POST /api/runs') {
       await readBody(request);
-      next = { ...record, run: newRun({ id: newId(), now: now() }) };
+      next = { ...record, run: newRun({ id: newId(), now: now(), seed: newSeed() }) };
     } else if (route === 'POST /api/runs/current/actions') {
       const { runId, type, payload } = await readBody(request);
       const result = applyAction(requireCurrent(record, runId), record.stats, { type, payload });

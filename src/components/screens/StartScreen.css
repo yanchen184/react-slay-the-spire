@@ -37,10 +37,25 @@
   background-color: var(--card-background);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
   cursor: pointer;
+  border: 2px solid transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
+.character-card:active {
+  transform: scale(0.97);
+  transition-duration: 0.1s;
+}
+
+.character-info .relic {
+  color: var(--energy-color);
+  font-size: 0.85rem;
+}
+
 .character-card:hover {
+  background-color: var(--card-background);
   transform: translateY(-5px);
   box-shadow: 0 8px 12px rgba(0, 0, 0, 0.3);
 }

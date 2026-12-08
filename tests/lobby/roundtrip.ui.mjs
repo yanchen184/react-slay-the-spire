@@ -273,7 +273,7 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
   const next = await fromUi(page, () => page.locator('.continue-button').click());
   expect(next.status).toBe(200);
   expect(next.body.run).toMatchObject({ gameState: 'combat', floor: 2 });
-  await expect(page.getByText('第 2 層', { exact: true })).toBeVisible();
+  await expect(page.getByText('第 2 / 11 層', { exact: true })).toBeVisible();
   await shot(page, '09-floor-2');
   const lost = await fight(page, { playCards: false });
   expect(lost.state.gameState).toBe('game_over');
@@ -287,6 +287,12 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
   await page.locator('.restart-button').click();
   expect((await restarted).status()).toBe(200);
   await expect(page.getByText('選擇你的角色')).toBeVisible();
+  await shot(page, '10b-play-again');
+  await page.getByTestId('back-to-lobby').click();
+  await page.waitForURL((url) => url.origin === LOBBY_ORIGIN);
+  await shot(page, '10c-back-to-lobby');
+  await openLobbyMode(page);
+  await expect(account(page)).toHaveAttribute('data-status', 'signed-in');
   const fresh = await me(page);
   expect(fresh.run.id).not.toBe(runId);
   checks.fullGame = {
@@ -297,6 +303,7 @@ test('LOBBY-UI 殺戮尖塔大廳帳號：登入、身分、完整一局、錯�
     stats: finished.stats,
     actionAfterGameOver: afterOver,
     restartedRunId: fresh.run.id,
+    backToLobby: LOBBY_ORIGIN,
   };
 
   // 6. 錯票：缺票、亂碼、改簽章、改帳號、別款遊戲的票、未知金鑰都回 401

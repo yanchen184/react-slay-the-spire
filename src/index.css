@@ -42,6 +42,20 @@ button:hover {
   background: var(--secondary-color);
 }
 
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+button {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--energy-color);
+  outline-offset: 2px;
+}
+
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -59,7 +73,7 @@ button.end-turn:hover {
 
 /* 遊戲容器 */
 .game-container {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 20px;
 }
@@ -85,4 +99,14 @@ button.end-turn:hover {
 @keyframes fadeOut {
   from { opacity: 1; }
   to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

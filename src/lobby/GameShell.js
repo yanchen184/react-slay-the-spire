@@ -3,7 +3,7 @@ import App from '../App';
 import { GameProvider } from '../contexts/GameContext';
 import { LobbyGameProvider, useLobby } from '../contexts/LobbyGameProvider';
 import LobbyAccountBar from './LobbyAccountBar';
-import { SPIRE_API } from './lobbyClient';
+import { LOBBY_ORIGIN, SPIRE_API } from './lobbyClient';
 
 /** 有服務端時預設大廳帳號（大廳卡片只能連到網站根目錄）；`#local` 是本機遊玩。 */
 const currentMode = () => (SPIRE_API && window.location.hash !== '#local' ? 'lobby' : 'local');
@@ -13,6 +13,7 @@ function ModeTabs({ mode }) {
     <nav className="mode-tabs" aria-label="遊玩模式">
       <a href="#local" data-testid="mode-local" aria-current={mode === 'local' ? 'page' : undefined}>本機遊玩</a>
       <a href="#lobby" data-testid="mode-lobby" aria-current={mode === 'lobby' ? 'page' : undefined}>大廳帳號</a>
+      <a href={LOBBY_ORIGIN} data-testid="back-to-lobby" className="mode-tabs-exit">← 回遊戲王大廳</a>
     </nav>
   );
 }

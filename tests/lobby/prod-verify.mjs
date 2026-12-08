@@ -2,7 +2,9 @@
  * 正式環境實測：大廳註冊 → 進遊戲（直接開 https://spire.yanchen.app/，或 card 模式從大廳卡片點進）→ 打完一局 → 登出。
  * 用法：node tests/lobby/prod-verify.mjs <截圖目錄> desktop|mobile [card]
  * 預設註冊一個新的大廳帳號（email 寫在 result.json），大廳沒有刪帳號的 API，帳號會留著。
- * 設 SPIRE_PROD_EMAIL 時改登入這個既有帳號（密碼同下，暱稱須為同 profile 的「驗收桌機／驗收手機」）；大廳每個來源一小時最多註冊 10 次。
+ * 設 SPIRE_PROD_EMAIL 時改登入這個既有帳號；密碼取 SPIRE_PROD_PASSWORD（未設則同下），暱稱取 SPIRE_PROD_NAME（未設則為「驗收桌機／驗收手機」）。
+ * 帶 SPIRE_PROD_PASSWORD 時不截登入表單、result.json 不寫 email。大廳每個來源一小時最多註冊 10 次。
+ * 一局結束後按「重新開始」回到選角，再按「← 回遊戲王大廳」確認回到大廳首頁。
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, expect } from '@playwright/test';
@@ -16,9 +18,14 @@ const VIEW = PROFILE === 'mobile'
   : { viewport: { width: 1440, height: 900 } };
 const RUN = Date.now().toString(36);
 const EXISTING = process.env.SPIRE_PROD_EMAIL;
-const user = { name: `驗收${PROFILE === 'mobile' ? '手機' : '桌機'}`, email: EXISTING || `spire-prod-${PROFILE}-${RUN}@example.test`, password: 'spire-prod-2026' };
+const PRIVATE = Boolean(EXISTING && process.env.SPIRE_PROD_PASSWORD);
+const user = {
+  name: process.env.SPIRE_PROD_NAME || `驗收${PROFILE === 'mobile' ? '手機' : '桌機'}`,
+  email: EXISTING || `spire-prod-${PROFILE}-${RUN}@example.test`,
+  password: process.env.SPIRE_PROD_PASSWORD || 'spire-prod-2026',
+};
 const dir = `${OUT}/${PROFILE}`; mkdirSync(dir, { recursive: true });
-const ev = { run: RUN, profile: PROFILE, email: user.email, mode: EXISTING ? 'login' : 'register', steps: {} };
+const ev = { run: RUN, profile: PROFILE, email: PRIVATE ? '(env)' : user.email, mode: EXISTING ? 'login' : 'register', steps: {} };
 let n = 0;
 const shot = async (page, name) => { await page.waitForTimeout(500); n += 1; await page.screenshot({ path: `${dir}/${String(n).padStart(2, '0')}-${name}.png`, fullPage: true }); };
 const account = (p) => p.getByTestId('lobby-account');
@@ -74,7 +81,7 @@ try {
   if (!EXISTING) await form.locator('input[name=name]').fill(user.name);
   await form.locator('input[name=email]').fill(user.email);
   await form.locator('input[name=password]').fill(user.password);
-  await shot(page, `lobby-${panel}`);
+  if (!PRIVATE) await shot(page, `lobby-${panel}`);
   await form.locator('button[type=submit]').click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
   ev.steps.afterRegisterUrl = page.url();
@@ -120,7 +127,7 @@ try {
   r = await fromUi(page, () => reward.click());
   await shot(page, 'reward-picked');
   r = await fromUi(page, () => page.locator('.continue-button').click());
-  await expect(page.getByText('第 2 層', { exact: true })).toBeVisible();
+  await expect(page.getByText('第 2 / 11 層', { exact: true })).toBeVisible();
   const lost = await fight(page, false, r.body.run);
   ev.steps.floor2 = { gameState: lost.state.gameState, ...lost.tally };
   if (lost.state.gameState !== 'game_over') throw new Error('第 2 層未結束');
@@ -132,7 +139,19 @@ try {
   await expect(account(page)).toHaveAttribute('data-status', 'signed-in', { timeout: 20000 });
   ev.steps.statsAfterReload = await page.getByTestId('lobby-stats').innerText();
   if (ev.steps.statsAfterReload !== ev.steps.statsAfter) throw new Error('重新整理後戰績不同');
-  // 5. 登出
+  // 5. 再玩一局 → 回到選角；再回大廳
+  await page.locator('.restart-button').click();
+  await expect(page.getByText('選擇你的角色')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('同步中…')).toHaveCount(0, { timeout: 15000 });
+  await shot(page, 'play-again');
+  await page.getByTestId('back-to-lobby').click();
+  await page.waitForURL((u) => u.origin === LOBBY, { timeout: 20000 });
+  await page.waitForLoadState('networkidle');
+  ev.steps.backToLobbyUrl = page.url();
+  await shot(page, 'back-to-lobby');
+  await page.goto(GAME);
+  await expect(account(page)).toHaveAttribute('data-status', 'signed-in', { timeout: 20000 });
+  // 6. 登出
   await page.getByTestId('lobby-logout-button').click();
   await page.waitForTimeout(1500);
   await page.goto(GAME);

@@ -1,6 +1,7 @@
 import React from 'react';
 import HealthBar from './HealthBar';
 import { enemyAttackDamage } from '../../game/rules';
+import { intentKinds } from '../../game/enemyMoves';
 import './EnemyStats.css';
 
 const DEBUFFS = [
@@ -9,43 +10,36 @@ const DEBUFFS = [
   { key: 'poison', icon: '☠️', label: '中毒' }
 ];
 
+const INTENT = {
+  attack: { icon: '⚔️', label: '攻擊' },
+  defend: { icon: '🛡️', label: '防禦' },
+  buff: { icon: '💪', label: '強化' },
+  debuff: { icon: '🌀', label: '施加減益' },
+  sleep: { icon: '💤', label: '沉睡' },
+  stun: { icon: '💫', label: '暈眩' }
+};
+
 const EnemyStats = ({ enemy, player }) => {
   if (!enemy) return null;
 
-  // 渲染敵人意圖
   const renderIntent = () => {
-    if (!enemy.intent) return null;
-
-    let intentClass = '';
-    let intentIcon = '';
-    let intentText = '';
-
-    switch (enemy.intent.type) {
-      case 'attack':
-        intentClass = 'attack';
-        intentIcon = '⚔️';
-        intentText = `攻擊 ${enemyAttackDamage(enemy, player)}`;
-        break;
-      case 'defend':
-        intentClass = 'defend';
-        intentIcon = '🛡️';
-        intentText = `防禦 ${enemy.intent.value}`;
-        break;
-      case 'buff':
-        intentClass = 'buff';
-        intentIcon = '💪';
-        intentText = '增益';
-        break;
-      default:
-        intentClass = 'unknown';
-        intentIcon = '❓';
-        intentText = '未知';
-    }
+    const kinds = intentKinds(enemy.intent);
+    if (kinds.length === 0) return null;
+    const damage = enemyAttackDamage(enemy, player);
+    const hits = enemy.intent.hits ?? 1;
+    const parts = kinds.map((kind) => {
+      if (kind === 'attack') return `${INTENT[kind].icon} ${damage}${hits > 1 ? `×${hits}` : ''}`;
+      if (kind === 'defend') return `${INTENT[kind].icon} ${enemy.intent.block}`;
+      return `${INTENT[kind].icon} ${INTENT[kind].label}`;
+    });
+    const summary = kinds.includes('attack')
+      ? `將造成 ${damage * hits} 點傷害`
+      : INTENT[kinds[0]].label;
 
     return (
-      <div className={`enemy-intent ${intentClass}`}>
-        <div className="intent-icon">{intentIcon}</div>
-        <div className="intent-text">{intentText}</div>
+      <div className={`enemy-intent ${kinds[0]}`} title={`意圖：${enemy.intent.name}（${summary}）`}>
+        <div className="intent-name">{enemy.intent.name}</div>
+        <div className="intent-text">{parts.join('  ')}</div>
       </div>
     );
   };

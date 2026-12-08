@@ -8,12 +8,10 @@ const CombatLog = ({ log }) => {
 
   return (
     <div className="combat-log">
-      {log.map((entry, index) => (
-        <div key={`log-${entry.timestamp}-${index}`} className="log-entry">
+      {log.map((entry) => (
+        <div key={entry.id} className="log-entry">
           <div className="log-message">{entry.message}</div>
-          <div className="log-time">
-            {new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-          </div>
+          {entry.turn > 0 && <div className="log-time">第 {entry.turn} 回合</div>}
         </div>
       ))}
     </div>

@@ -53,7 +53,9 @@
 
 .card-header {
   display: flex;
-  justify-content: space-between;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 6px;
   align-items: center;
   padding: 8px 10px;
   background-color: rgba(0, 0, 0, 0.3);
@@ -171,5 +173,31 @@
 
   .card-description {
     font-size: 0.7rem;
+  }
+}
+
+@media (min-width: 769px) {
+  .card {
+    width: 195px;
+    height: 272px;
+  }
+
+  .card-name {
+    font-size: 1.35rem;
+    max-width: 130px;
+  }
+
+  .card-energy {
+    width: 34px;
+    height: 34px;
+    font-size: 1.3rem;
+  }
+
+  .card-type {
+    font-size: 0.85rem;
+  }
+
+  .card-description {
+    font-size: 1.1rem;
   }
 }

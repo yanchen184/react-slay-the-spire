@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import GameShell from '../lobby/GameShell';
-import { ACTION_TYPES, gameReducer, initialState } from '../game/reducer';
+import { ACTION_TYPES, gameReducer, initialState, pileCounts } from '../game/reducer';
 import * as client from '../lobby/lobbyClient';
 
 jest.mock('../lobby/lobbyClient', () => {
@@ -29,14 +29,14 @@ const STATS = { runs: 2, deaths: 1, combatsWon: 3, bestFloor: 4 };
 
 /** 服務端回傳的對局：沒有牌堆內容，只有張數。 */
 function view(state, id = 'run-1') {
-  const { deck, drawPile, discardPile, ...rest } = state;
-  return { ...rest, id, piles: { deck: deck.length, draw: drawPile.length, discard: discardPile.length } };
+  const { deck, drawPile, discardPile, exhaustPile, seed, rng, ...rest } = state;
+  return { ...rest, id, piles: pileCounts(state) };
 }
 
 const startState = { ...initialState, deck: [], drawPile: [], discardPile: [] };
 const combatState = () => {
   const selected = gameReducer(initialState, { type: ACTION_TYPES.SELECT_CHARACTER, payload: 'ironclad' });
-  return gameReducer(selected, { type: ACTION_TYPES.START_GAME });
+  return gameReducer(selected, { type: ACTION_TYPES.START_GAME, payload: { seed: 1 } });
 };
 
 async function renderLobby() {

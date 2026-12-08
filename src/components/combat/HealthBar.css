@@ -73,3 +73,27 @@
 .health-bar.enemy .health-bar-fill.low {
   background: linear-gradient(to right, #7f0000, #c0392b);
 }
+
+@media (max-width: 480px) {
+  .health-text {
+    font-size: 1.15rem;
+    line-height: 1.2;
+  }
+}
+
+@media (min-width: 769px) {
+  .health-info {
+    margin-bottom: 7px;
+  }
+
+  .health-text {
+    font-size: 1.55rem;
+    line-height: 1.2;
+  }
+
+  .health-bar-container,
+  .health-bar-fill {
+    height: 20px;
+    border-radius: 10px;
+  }
+}

@@ -13,9 +13,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 5px 8px;
-  border-radius: 4px;
-  background-color: rgba(0, 0, 0, 0.2);
+  padding: 2px 0;
   font-size: 0.9rem;
   animation: fadeIn 0.3s ease-out;
 }
@@ -25,7 +23,7 @@
 }
 
 .log-time {
-  font-size: 0.7rem;
+  font-size: 0.85em;
   color: #aaa;
   margin-left: 10px;
 }
@@ -82,5 +80,11 @@
   
   .log-time {
     font-size: 0.6rem;
+  }
+}
+
+@media (min-width: 769px) {
+  .log-entry {
+    font-size: 1.2rem;
   }
 }

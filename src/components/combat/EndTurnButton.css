@@ -64,3 +64,11 @@
     font-size: 1rem;
   }
 }
+
+@media (min-width: 769px) {
+  .end-turn-button {
+    min-width: 173px;
+    padding: 14px 28px;
+    font-size: 1.6rem;
+  }
+}
