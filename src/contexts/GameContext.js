@@ -1,12 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useReducer, useRef } from 'react';
-import { ACTION_TYPES, GAME_STATE, gameReducer, initialState } from '../game/reducer';
+import { ACTION_TYPES, GAME_STATE, gameReducer, initialState, pileCounts } from '../game/reducer';
+import { randomSeed } from '../game/rng';
 
 export const ENEMY_ACTION_DELAY = 1000;
 export const PLAYER_TURN_DELAY = 500;
 
 export const GameContext = createContext();
 
-export const GameProvider = ({ children }) => {
+/** createSeed 決定每局的種子；測試可注入固定種子重現同一局。 */
+export const GameProvider = ({ children, createSeed = randomSeed }) => {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   const timers = useRef([]);
 
@@ -36,8 +38,8 @@ export const GameProvider = ({ children }) => {
 
   const startGame = useCallback(() => {
     clearTimers();
-    dispatch({ type: ACTION_TYPES.START_GAME });
-  }, [clearTimers]);
+    dispatch({ type: ACTION_TYPES.START_GAME, payload: { seed: createSeed() } });
+  }, [clearTimers, createSeed]);
 
   const playCard = useCallback((card) => {
     dispatch({ type: ACTION_TYPES.PLAY_CARD, payload: card });
@@ -52,6 +54,10 @@ export const GameProvider = ({ children }) => {
     dispatch({ type: ACTION_TYPES.CONTINUE_ADVENTURE });
   }, [clearTimers]);
 
+  const rest = useCallback(() => {
+    dispatch({ type: ACTION_TYPES.REST });
+  }, []);
+
   const endTurn = useCallback(() => {
     if (!state.isPlayerTurn || state.gameState !== GAME_STATE.COMBAT || timers.current.length > 0) return;
     dispatch({ type: ACTION_TYPES.END_TURN });
@@ -65,6 +71,7 @@ export const GameProvider = ({ children }) => {
     <GameContext.Provider
       value={{
         ...state,
+        piles: pileCounts(state),
         initGame,
         selectCharacter,
         startGame,
@@ -72,6 +79,7 @@ export const GameProvider = ({ children }) => {
         endTurn,
         chooseRewardCard,
         continueAdventure,
+        rest,
         restartGame: initGame,
         ACTION_TYPES,
         GAME_STATE

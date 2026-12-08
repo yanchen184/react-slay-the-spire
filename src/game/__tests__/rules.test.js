@@ -1,4 +1,4 @@
-import { absorbDamage, attackDamage, enemyAttackDamage, tickDebuffs } from '../rules';
+import { absorbDamage, attackDamage, blockAmount, enemyAttackDamage, tickDebuffs } from '../rules';
 
 describe('attackDamage', () => {
   test.each([
@@ -28,10 +28,18 @@ describe('absorbDamage', () => {
   });
 });
 
-test('enemyAttackDamage 套用敵人虛弱與玩家易傷；沒有意圖時為 0', () => {
-  expect(enemyAttackDamage({ intent: { value: 8 }, weak: 1 }, { vulnerable: 0 })).toBe(6);
-  expect(enemyAttackDamage({ intent: { value: 8 } }, { vulnerable: 1 })).toBe(12);
-  expect(enemyAttackDamage({}, {})).toBe(0);
+test('enemyAttackDamage 套用敵人力量、虛弱與玩家易傷；意圖沒有傷害時為 null', () => {
+  expect(enemyAttackDamage({ intent: { damage: 8 }, weak: 1 }, { vulnerable: 0 })).toBe(6);
+  expect(enemyAttackDamage({ intent: { damage: 8 } }, { vulnerable: 1 })).toBe(12);
+  expect(enemyAttackDamage({ intent: { damage: 5 }, strength: 3 }, {})).toBe(8);
+  expect(enemyAttackDamage({ intent: { block: 6 } }, {})).toBeNull();
+  expect(enemyAttackDamage({}, {})).toBeNull();
+});
+
+describe('blockAmount', () => {
+  test.each([[5, {}, 5], [5, { dexterity: 2 }, 7], [5, { dexterity: -9 }, 0]])('基礎 %i、玩家 %j → %i', (base, player, expected) => {
+    expect(blockAmount(base, player)).toBe(expected);
+  });
 });
 
 test('tickDebuffs 每次減 1 且不低於 0', () => {

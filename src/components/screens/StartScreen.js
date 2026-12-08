@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useGameContext } from '../../contexts/GameContext';
 import { charactersData } from '../../data/characters';
+import { RELICS } from '../../game/relics';
 import './StartScreen.css';
 
 const StartScreen = () => {
@@ -26,9 +27,11 @@ const StartScreen = () => {
       
       <div className="characters-container">
         {charactersData.map((character) => (
-          <div
+          <button
+            type="button"
             key={character.id}
             className={`character-card ${selectedChar === character.id ? 'selected' : ''}`}
+            aria-pressed={selectedChar === character.id}
             onClick={() => handleCharacterSelect(character.id)}
           >
             <div className="character-image">
@@ -48,8 +51,9 @@ const StartScreen = () => {
               <h3>{character.name}</h3>
               <p className="health">生命: {character.maxHealth}</p>
               <p className="description">{character.description}</p>
+              {RELICS[character.relic] && <p className="relic">遺物：{RELICS[character.relic].name}</p>}
             </div>
-          </div>
+          </button>
         ))}
       </div>
       

@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import { COMBAT_LOG_LIMIT, EMPTY_STATS, RunError, applyAction, newRun, recordTransition, runView } from '../src/run.js';
-import { nextCombatAction, seedRandom } from './autoplay.js';
+import { nextCombatAction } from './autoplay.js';
 
-let random;
-afterEach(() => random?.mock.restore());
 
-const started = (characterId = 'ironclad') => {
-  let result = { run: newRun({ id: 'run-1', now: 0 }), stats: { ...EMPTY_STATS } };
+const started = (characterId = 'ironclad', seed = 42) => {
+  let result = { run: newRun({ id: 'run-1', now: 0, seed }), stats: { ...EMPTY_STATS } };
   result = applyAction(result.run, result.stats, { type: 'SELECT_CHARACTER', payload: characterId });
   return applyAction(result.run, result.stats, { type: 'START_GAME' });
 };
@@ -26,12 +24,11 @@ function fightUntilDone(result, limit = 300) {
 
 describe('一局的流程', () => {
   it('新局在選角畫面，選角開打後記一局、最高第 1 層', () => {
-    random = seedRandom(7);
     assert.equal(newRun({ id: 'run-1', now: 5 }).state.gameState, 'start');
     const { run, stats } = started();
     assert.equal(run.state.gameState, 'combat');
     assert.equal(run.state.hand.length, 5);
-    assert.deepEqual(stats, { runs: 1, deaths: 0, combatsWon: 0, bestFloor: 1 });
+    assert.deepEqual(stats, { runs: 1, deaths: 0, combatsWon: 0, bestFloor: 1, runsWon: 0 });
   });
 
   it('沒選角不能開打，未知角色不能選', () => {
@@ -41,7 +38,6 @@ describe('一局的流程', () => {
   });
 
   it('出牌只認手牌的 instanceId，卡片內容以服務端為準', () => {
-    random = seedRandom(3);
     const { run, stats } = started();
     const forged = { ...run.state.hand[0], damage: 999, energy: 0 };
     rejected(() => applyAction(run, stats, { type: 'PLAY_CARD', payload: forged }), 400, '這個動作現在不能做');
@@ -54,7 +50,6 @@ describe('一局的流程', () => {
   });
 
   it('結束回合後由服務端跑完敵人行動並開始下一回合', () => {
-    random = seedRandom(11);
     const { run, stats } = started();
     const after = applyAction(run, stats, { type: 'END_TURN' });
     assert.equal(after.run.state.turn, 2);
@@ -71,10 +66,9 @@ describe('一局的流程', () => {
   });
 
   it('打贏後記勝場，選獎勵卡、繼續冒險到第 2 層', () => {
-    random = seedRandom(42);
     const won = fightUntilDone(started());
     assert.equal(won.run.state.gameState, 'victory');
-    assert.deepEqual(won.stats, { runs: 1, deaths: 0, combatsWon: 1, bestFloor: 1 });
+    assert.deepEqual(won.stats, { runs: 1, deaths: 0, combatsWon: 1, bestFloor: 1, runsWon: 0 });
 
     const [choice] = won.run.state.reward.cardChoices;
     rejected(() => applyAction(won.run, won.stats, { type: 'CHOOSE_REWARD_CARD', payload: 'not-offered' }), 400, '這個動作現在不能做');
@@ -89,12 +83,11 @@ describe('一局的流程', () => {
   });
 
   it('生命歸零時記一次陣亡，之後不能再出牌', () => {
-    random = seedRandom(5);
     const { run, stats } = started();
     const state = {
       ...run.state,
       player: { ...run.state.player, currentHealth: 1, block: 0 },
-      currentEnemy: { ...run.state.currentEnemy, intent: { type: 'attack', value: 10 } },
+      currentEnemy: { ...run.state.currentEnemy, intent: { id: 'test_hit', damage: 10 } },
     };
     const dead = applyAction({ ...run, state }, stats, { type: 'END_TURN' });
     assert.equal(dead.run.state.gameState, 'game_over');
@@ -110,7 +103,30 @@ describe('一局的流程', () => {
   });
 });
 
+describe('種子與營火', () => {
+  it('同一個種子、同一串動作得到同一局', () => {
+    const play = () => applyAction(started('silent', 7).run, EMPTY_STATS, { type: 'END_TURN' }).run.state;
+    assert.deepEqual(play(), play());
+    assert.notDeepEqual(started('silent', 7).run.state.hand.map((c) => c.id), started('silent', 8).run.state.hand.map((c) => c.id).concat('x'));
+  });
+
+  it('營火只能在營火畫面休息；休息回復最大生命 30% 並進下一層', () => {
+    const { run, stats } = started();
+    rejected(() => applyAction(run, stats, { type: 'REST' }), 400, '這個動作現在不能做');
+    const atRest = { ...run, state: { ...run.state, gameState: 'rest', floor: 7, player: { ...run.state.player, currentHealth: 30 } } };
+    const rested = applyAction(atRest, stats, { type: 'REST' });
+    assert.equal(rested.run.state.player.currentHealth, 30 + Math.floor(run.state.player.maxHealth * 0.3));
+    assert.equal(rested.run.state.floor, 8);
+    assert.equal(rested.run.state.gameState, 'combat');
+  });
+});
+
 describe('recordTransition', () => {
+  it('打倒首領同時記勝場與通關', () => {
+    const after = recordTransition(EMPTY_STATS, { gameState: 'combat', floor: 11 }, { gameState: 'cleared', floor: 11 });
+    assert.deepEqual(after, { ...EMPTY_STATS, combatsWon: 1, runsWon: 1, bestFloor: 11 });
+  });
+
   it('只在狀態轉換那一下記錄', () => {
     const combat = { gameState: 'combat', floor: 3 };
     assert.deepEqual(recordTransition(EMPTY_STATS, combat, combat), { ...EMPTY_STATS, bestFloor: 3 });
@@ -124,7 +140,9 @@ describe('runView', () => {
     const view = runView(run);
     assert.equal(view.drawPile, undefined);
     assert.equal(view.deck, undefined);
-    assert.deepEqual(view.piles, { deck: 10, draw: run.state.drawPile.length, discard: 0 });
+    assert.deepEqual(view.piles, { deck: 10, draw: run.state.drawPile.length, discard: 0, exhaust: 0 });
+    assert.equal(view.seed, undefined);
+    assert.equal(view.rng, undefined);
     assert.equal(view.id, 'run-1');
     assert.equal(runView(null), null);
   });

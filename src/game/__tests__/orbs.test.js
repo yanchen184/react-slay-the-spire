@@ -16,7 +16,7 @@ describe('channelOrb', () => {
   test('槽位已滿時先釋放最早的球再充能', () => {
     const result = channelOrb(combat(['lightning', 'lightning', 'lightning']), 'lightning');
     expect(result.player.orbs).toHaveLength(3);
-    expect(result.enemy.currentHealth).toBe(32);
+    expect(result.enemy.currentHealth).toBe(33);
   });
 
   test('沒有槽位的角色不充能', () => {
@@ -26,16 +26,16 @@ describe('channelOrb', () => {
 });
 
 describe('evokeOrbs', () => {
-  test('釋放傷害不套用易傷，先被格擋吸收', () => {
+  test('閃電球釋放 7 點、不套用易傷，先被格擋吸收', () => {
     const result = evokeOrbs(combat(['lightning'], { block: 5 }), 2);
-    expect(result.enemy).toMatchObject({ block: 0, currentHealth: 29 });
+    expect(result.enemy).toMatchObject({ block: 0, currentHealth: 31 });
     expect(result.player.orbs).toEqual([]);
   });
 
   test('二重施法只釋放最早的 1 顆球', () => {
     const result = evokeOrbs(combat(['lightning', 'lightning']), 2);
     expect(result.player.orbs).toEqual(['lightning']);
-    expect(result.enemy.currentHealth).toBe(24);
+    expect(result.enemy.currentHealth).toBe(26);
   });
 
   test('第一次釋放擊殺敵人後不再造成傷害', () => {
@@ -52,9 +52,9 @@ describe('evokeOrbs', () => {
 });
 
 describe('triggerPassives', () => {
-  test('每顆閃電球造成 3 點傷害且不移除', () => {
+  test('每顆閃電球造成 2 點傷害且不移除', () => {
     const result = triggerPassives(combat(['lightning', 'lightning']));
-    expect(result.enemy.currentHealth).toBe(34);
+    expect(result.enemy.currentHealth).toBe(36);
     expect(result.player.orbs).toHaveLength(2);
   });
 

@@ -1,16 +1,16 @@
 .enemy-stats {
   display: flex;
+  gap: 12px;
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  padding: 10px;
-  background-color: rgba(0, 0, 0, 0.3);
-  border-radius: var(--border-radius);
 }
 
 .enemy-info {
   display: flex;
   align-items: center;
+  flex: 1 1 200px;
+  min-width: 0;
 }
 
 .enemy-avatar {
@@ -33,6 +33,8 @@
 .enemy-details {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 
 .enemy-name-container {
@@ -117,34 +119,41 @@
   padding: 8px;
   border-radius: var(--border-radius);
   background-color: rgba(0, 0, 0, 0.4);
-  min-width: 80px;
+  min-width: 88px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
-.intent-icon {
-  font-size: 1.5rem;
-  margin-bottom: 5px;
+.intent-name {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  margin-bottom: 4px;
 }
 
 .intent-text {
-  font-size: 0.8rem;
+  font-size: 1.25rem;
   font-weight: bold;
+  white-space: nowrap;
 }
 
 .enemy-intent.attack {
-  border-left: 3px solid var(--health-color);
+  border: 2px solid var(--health-color);
 }
 
 .enemy-intent.defend {
-  border-left: 3px solid var(--block-color);
+  border: 2px solid var(--block-color);
 }
 
 .enemy-intent.buff {
-  border-left: 3px solid var(--success-color);
+  border: 2px solid var(--success-color);
 }
 
-.enemy-intent.unknown {
-  border-left: 3px solid #cccccc;
+.enemy-intent.debuff {
+  border: 2px solid #9b59b6;
+}
+
+.enemy-intent.sleep,
+.enemy-intent.stun {
+  border: 2px solid #cccccc;
 }
 
 .effect-icon {
@@ -154,14 +163,13 @@
 
 @media (max-width: 600px) {
   .enemy-stats {
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 8px;
   }
-  
+
   .enemy-info {
-    margin-bottom: 10px;
+    flex-basis: 150px;
   }
-  
+
   .avatar-placeholder {
     width: 40px;
     height: 40px;
@@ -169,7 +177,97 @@
   }
   
   .enemy-status {
-    width: 100%;
     justify-content: flex-end;
+    gap: 6px;
+  }
+}
+
+@media (min-width: 769px) {
+  .enemy-stats {
+    gap: 24px;
+  }
+
+  .enemy-name-container {
+    margin-bottom: 12px;
+  }
+
+  .enemy-name {
+    font-size: 1.8rem;
+    line-height: 1.2;
+  }
+
+  .enemy-intent {
+    min-width: 140px;
+    padding: 12px 16px;
+  }
+
+  .intent-name {
+    font-size: 1.8rem;
+    line-height: 1.2;
+    opacity: 1;
+  }
+
+  .intent-text {
+    font-size: 2.5rem;
+    line-height: 1.2;
+  }
+}
+
+@media (max-width: 480px) {
+  .enemy-stats {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'avatar name status'
+      'hp hp hp';
+    gap: 6px 12px;
+    align-items: center;
+  }
+
+  .enemy-info,
+  .enemy-details {
+    display: contents;
+  }
+
+  .enemy-avatar {
+    grid-area: avatar;
+    margin-right: 0;
+  }
+
+  .enemy-name-container {
+    grid-area: name;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  .enemy-stats .health-bar {
+    grid-area: hp;
+    margin-bottom: 0;
+  }
+
+  .enemy-status {
+    grid-area: status;
+    align-self: start;
+  }
+
+  .enemy-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .enemy-intent {
+    flex: 0 0 auto;
+    flex-direction: row;
+    padding: 4px 10px;
+    min-width: 0;
+  }
+
+  .intent-name {
+    display: none;
+  }
+
+  .intent-text {
+    font-size: 1rem;
   }
 }

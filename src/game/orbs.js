@@ -1,7 +1,7 @@
 import { absorbDamage } from './rules.js';
 
 export const ORBS = {
-  lightning: { name: '閃電', icon: '⚡', passive: 3, evoke: 8 }
+  lightning: { name: '閃電', icon: '⚡', passive: 2, evoke: 7 }
 };
 
 // orbs[0] 是最早充能、下一顆被釋放的球。充能球傷害不套用易傷與虛弱，但會被格擋吸收。

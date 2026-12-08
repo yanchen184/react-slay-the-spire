@@ -1,12 +1,12 @@
 {
-  "run": "mxd2q6c3",
+  "run": "mxef7a44",
   "project": "mobile",
   "viewport": {
     "width": 390,
     "height": 844
   },
-  "lobby": "http://localhost:8799",
-  "lobbyRepo": "C:/Users/user/AppData/Local/Temp/claude/0e441e3d36902568/c2254060-5485-4e5f-9d09-fad062e10b17/scratchpad/lobby-ad2d1fa",
+  "lobby": "http://localhost:8809",
+  "lobbyRepo": "C:/Users/user/orca/workspaces/game-lobby/auto-chess-launch",
   "api": "http://localhost:8794",
   "checks": {
     "login": {
@@ -14,10 +14,10 @@
       "playerName": "阿明"
     },
     "reloadKeepsRun": {
-      "runId": "8b25e347-a1bc-4d47-9df8-a39d7fa7bcea",
+      "runId": "dfc5ef38-22bb-4e13-9132-4ade5999c55d",
       "hand": 4,
       "energy": 2,
-      "enemyHealth": 36,
+      "enemyHealth": 28,
       "same": true
     },
     "cheats": {
@@ -76,30 +76,31 @@
         }
       },
       "nameFromRequestIgnored": {
-        "id": "12c899cd-ed71-42af-99c6-6e806f40087e",
+        "id": "7d755f80-9f8d-4615-8165-8451182a8066",
         "name": "小美"
       },
-      "otherAccountRunId": "f100d89e-a304-4483-a331-6273887a1a9f",
+      "otherAccountRunId": "bfcb7285-7761-4aa4-adad-017a3eb87c63",
       "ownerRunUnchanged": true
     },
     "fullGame": {
       "floor1": {
-        "plays": 6,
+        "plays": 5,
         "turns": 2,
         "rejected": 0
       },
-      "rewardCard": "憤怒",
+      "rewardCard": "肉體撞擊",
       "deckAfterReward": 11,
       "floor2": {
         "plays": 0,
-        "turns": 30,
+        "turns": 14,
         "rejected": 0
       },
       "stats": {
         "runs": 1,
         "deaths": 1,
         "combatsWon": 1,
-        "bestFloor": 2
+        "bestFloor": 2,
+        "runsWon": 0
       },
       "actionAfterGameOver": {
         "status": 400,
@@ -107,7 +108,8 @@
           "error": "這個動作現在不能做"
         }
       },
-      "restartedRunId": "5b3fa74f-0542-4f3c-aa25-1a6c2f09021e"
+      "restartedRunId": "18ebf6fd-0b28-46f5-8978-122bffd00c58",
+      "backToLobby": "http://localhost:8809"
     },
     "badTickets": {
       "missing": {
@@ -162,9 +164,10 @@
         "runs": 1,
         "deaths": 1,
         "combatsWon": 1,
-        "bestFloor": 2
+        "bestFloor": 2,
+        "runsWon": 0
       },
-      "runId": "5b3fa74f-0542-4f3c-aa25-1a6c2f09021e"
+      "runId": "18ebf6fd-0b28-46f5-8978-122bffd00c58"
     },
     "localModeAfter": true
   }

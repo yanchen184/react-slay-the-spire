@@ -6,7 +6,7 @@
 
 .app-header {
   background-color: var(--primary-color);
-  padding: 15px 20px;
+  padding: 10px 20px;
   text-align: center;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
   position: relative;
@@ -14,7 +14,7 @@
 
 .app-header h1 {
   margin: 0;
-  font-size: 1.8rem;
+  font-size: 1.6rem;
 }
 
 .version {
@@ -28,15 +28,27 @@
   border-radius: 20px;
 }
 
+.app-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+  max-width: 1440px;
+  box-sizing: border-box;
+  margin: 10px auto 0;
+  padding: 0 25px;
+}
+
 .game-container {
   flex: 1;
   width: 100%;
   box-sizing: border-box;
-  padding: 20px;
+  padding: 12px 25px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .app-footer {
@@ -57,8 +69,13 @@
 
 /* 響應式設計 */
 @media (max-width: 768px) {
+  .app-header {
+    padding: 8px 12px;
+    text-align: left;
+  }
+
   .app-header h1 {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
   }
   
   .version {
@@ -67,11 +84,32 @@
   }
   
   .game-container {
-    padding: 10px;
+    padding: 8px;
+  }
+
+  .app-toolbar {
+    gap: 8px;
+    margin-top: 8px;
+    padding: 0 8px;
   }
 
   .game-container > * {
     min-width: 0;
     max-width: 100%;
+  }
+}
+
+@media (min-width: 769px) {
+  .app-header {
+    padding: 14px 25px;
+  }
+
+  .app-header h1 {
+    font-size: 2.25rem;
+    line-height: 1.25;
+  }
+
+  .app-toolbar {
+    margin-top: 20px;
   }
 }
