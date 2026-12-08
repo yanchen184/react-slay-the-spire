@@ -168,3 +168,4 @@ try {
   console.log(JSON.stringify(ev, null, 2));
   await browser.close();
 }
+if (!ev.ok) process.exitCode = 1;
