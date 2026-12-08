@@ -278,3 +278,39 @@
     font-size: 2.6rem;
   }
 }
+
+@media (min-width: 769px) and (max-height: 820px) {
+  .combat-screen {
+    gap: 8px;
+  }
+
+  .combat-header {
+    padding: 6px 20px;
+    font-size: 1.25rem;
+  }
+
+  .battlefield {
+    gap: 12px;
+  }
+
+  .player-area,
+  .enemy-area {
+    padding: 10px 16px;
+  }
+
+  .player-area .avatar-placeholder,
+  .enemy-area .avatar-placeholder {
+    width: 64px;
+    height: 64px;
+    font-size: 2rem;
+  }
+
+  .log-container {
+    max-height: 44px;
+    padding: 4px 16px;
+  }
+
+  .hand-container {
+    padding: 0;
+  }
+}

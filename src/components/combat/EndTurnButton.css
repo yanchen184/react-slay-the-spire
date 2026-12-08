@@ -72,3 +72,10 @@
     font-size: 1.6rem;
   }
 }
+
+@media (min-width: 769px) and (max-height: 820px) {
+  .end-turn-button {
+    padding: 10px 24px;
+    font-size: 1.35rem;
+  }
+}
