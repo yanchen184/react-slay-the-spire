@@ -22,7 +22,7 @@ const findSeed = (character, predicate) => {
 const count = (state, id) => state.hand.filter((c) => c.id === id).length;
 const vs = (enemyId, moveId) => (s) => s.currentEnemy.id === enemyId && (!moveId || s.currentEnemy.intent.id === moveId);
 
-const wait = (ms) => act(() => { jest.advanceTimersByTime(ms); });
+const wait = (ms) => act(() => { vi.advanceTimersByTime(ms); });
 const cards = () => [...document.querySelectorAll('.hand-container .card')];
 const cardNames = () => cards().map((c) => c.querySelector('.card-name').textContent);
 const health = (who) => Number(document.querySelector(`.health-bar.${who} .health-text`).textContent.split(' / ')[0]);
@@ -59,13 +59,13 @@ const start = (character, predicate = () => true) => {
 };
 
 beforeEach(() => {
-  jest.useFakeTimers('modern');
+  vi.useFakeTimers();
   ctx = undefined;
 });
 
 afterEach(() => {
-  jest.useRealTimers();
-  jest.restoreAllMocks();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('戰鬥', () => {
@@ -265,7 +265,7 @@ describe('流程', () => {
   });
 
   test('FLOW-6 失敗後立刻重新開始不會白屏，再開新局一切正常', () => {
-    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     start('鐵甲戰士', vs('jaw_worm'));
     lose();
     click('重新開始');
@@ -338,7 +338,7 @@ describe('營火與通關畫面', () => {
   const base = () => opening('ironclad', 1);
 
   test('FLOW-12 營火顯示樓層與可回復量（最大生命 30%，不超過上限），按下呼叫休息', () => {
-    const rest = jest.fn();
+    const rest = vi.fn();
     const s = base();
     renderWith({ ...s, gameState: GAME_STATE.REST, floor: 7, currentEnemy: null, player: { ...s.player, currentHealth: 40 } }, { rest });
     expect(screen.getByText(/第 7 \/ 11 層/)).toBeInTheDocument();
@@ -348,12 +348,12 @@ describe('營火與通關畫面', () => {
 
   test('FLOW-12 生命接近上限時只回復到上限', () => {
     const s = base();
-    renderWith({ ...s, gameState: GAME_STATE.REST, floor: 10, currentEnemy: null, player: { ...s.player, currentHealth: 75 } }, { rest: jest.fn() });
+    renderWith({ ...s, gameState: GAME_STATE.REST, floor: 10, currentEnemy: null, player: { ...s.player, currentHealth: 75 } }, { rest: vi.fn() });
     expect(screen.getByText('休息：回復 5 點生命')).toBeInTheDocument();
   });
 
   test('FLOW-13 擊敗首領顯示通關畫面，可以再玩一次', () => {
-    const restartGame = jest.fn();
+    const restartGame = vi.fn();
     const s = base();
     renderWith({
       ...s,

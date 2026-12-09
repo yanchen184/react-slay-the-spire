@@ -60,7 +60,7 @@
 
 ## 技術棧
 
-- React.js
+- React.js（Vite 建置、Vitest 測試）
 - JavaScript (ES6+)
 - CSS3
 - GitHub Actions (CI/CD)

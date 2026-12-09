@@ -9,7 +9,7 @@
 | 正式站 | https://spire.yanchen.app/（預設大廳帳號模式；`#local` 本機遊玩） |
 | 大廳 | https://game.yanchen.app（game id `spire`） |
 | 部署 | Cloudflare Worker `spire`：同一支 Worker 供前端靜態檔與服務端 API（`npm run deploy`）；不走 gh-pages |
-| 前端 | CRA（react-scripts 5）+ React 18；遊戲邏輯為純 reducer（`src/game/reducer.js`）+ 種子亂數（`src/game/rng.js`） |
+| 前端 | CRA（react-scripts 5，2026-12-09 改為 Vite 8＋Vitest 5）+ React 18；遊戲邏輯為純 reducer（`src/game/reducer.js`）+ 種子亂數（`src/game/rng.js`） |
 | 服務端 | `server/src/{api,run}.js`：帳號票證驗證、對局、戰績；客戶端動作由服務端重放驗證 |
 | 不使用 | Firebase 付費方案、服務帳號金鑰 |
 
@@ -143,7 +143,7 @@
 - 無地圖分岔、商店、事件、藥水
 - 蝨子、史萊姆以單敵代替多敵
 - 只有閃電球
-- `npm audit` 未處理（react-scripts 5 傳遞依賴）
+- `npm audit`：2026-12-09 改用 Vite 8＋Vitest 5、移除 react-scripts 後為 0 個弱點（DELIVERY-7）
 
 ## 8. 跨遊戲教訓
 

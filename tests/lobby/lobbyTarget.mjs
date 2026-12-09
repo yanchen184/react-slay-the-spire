@@ -11,5 +11,5 @@ export const API_PORT = 8794;
 export const API_ORIGIN = `http://localhost:${API_PORT}`;
 export const GAME_PORT = 3175;
 export const GAME_ORIGIN = `http://localhost:${GAME_PORT}`;
-export const GAME_BASE = `${GAME_ORIGIN}/react-slay-the-spire/`;
+export const GAME_BASE = `${GAME_ORIGIN}/`;
 export const SCREENSHOT_DIR = 'docs/screenshots/lobby-sso';

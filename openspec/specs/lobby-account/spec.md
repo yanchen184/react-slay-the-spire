@@ -7,10 +7,10 @@
 ## Requirements
 
 ### Requirement: 只在設定服務端時出現
-前端 SHALL 只在建置時設定 `REACT_APP_SPIRE_API` 時顯示「本機遊玩／大廳帳號」切換，有設定時預設為大廳帳號，網址 `#local` 為本機遊玩。
+前端 SHALL 只在建置時設定 `VITE_SPIRE_API` 時顯示「本機遊玩／大廳帳號」切換，有設定時預設為大廳帳號，網址 `#local` 為本機遊玩。
 
 #### Scenario: 未設定服務端
-- **WHEN** 建置時沒有 `REACT_APP_SPIRE_API`
+- **WHEN** 建置時沒有 `VITE_SPIRE_API`
 - **THEN** 只有本機遊玩，沒有模式切換
 
 #### Scenario: 預設大廳帳號、`#local` 為本機模式（LOBBY-1）
