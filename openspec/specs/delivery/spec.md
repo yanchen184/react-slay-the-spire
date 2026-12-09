@@ -7,11 +7,15 @@
 ## Requirements
 
 ### Requirement: 建置
-系統 SHALL 以提交的 `package-lock.json` 安裝固定版本（含 TypeScript 4.9.5），並在建置警告視為錯誤時完成正式版建置。
+系統 SHALL 以提交的 `package-lock.json` 安裝固定版本，用 Vite 建置正式版到 `build/`，用 Vitest 跑前端測試；安裝後 `npm audit` SHALL 沒有任何弱點。
 
 #### Scenario: 乾淨安裝後建置（DELIVERY-1）
-- **WHEN** 在沒有 `node_modules` 的目錄執行 `npm ci` 與 `CI=true npm run build`
-- **THEN** 安裝到 TypeScript 4.9.5，產生 `build/`，沒有警告
+- **WHEN** 在沒有 `node_modules` 的目錄執行 `npm ci` 與 `npm run build`
+- **THEN** 產生 `build/index.html` 與 `build/assets/`
+
+#### Scenario: 依賴弱點（DELIVERY-7）
+- **WHEN** `npm ci` 後執行 `npm audit`
+- **THEN** 回報 0 個弱點
 
 ### Requirement: PR 檢查
 系統 SHALL 在每個 pull request 執行乾淨安裝、測試與建置，且不發佈。
@@ -48,7 +52,8 @@
 
 | 條件 | 證據 | 狀態 |
 |---|---|---|
-| DELIVERY-1 | 本機 Node 24：刪除 `node_modules` 後 `npm ci`、`CI=true npm run build` | ✅ 通過 |
+| DELIVERY-1 | 本機 Node 24：刪除 `node_modules` 後 `npm ci`、`npm run build` | ✅ 通過 |
+| DELIVERY-7 | 2026-12-09 本機 `npm audit`：found 0 vulnerabilities（react-scripts 5 已移除，改用 Vite 8、Vitest 5） | ✅ 通過 |
 | DELIVERY-2 | 讀設定檔 | ✅ 設定相符 |
 | DELIVERY-3 | PR 上的 GitHub Actions 執行結果 | 見 PR checks |
 | DELIVERY-4 | `server/test/api.test.js`「非 /api/ 路徑回前端靜態檔」「/api/ 路徑走驗票」 | ✅ 通過 |

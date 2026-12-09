@@ -2,8 +2,8 @@
  * 遊戲王大廳帳號：登入狀態與票證走大廳 SDK，對局走殺戮尖塔服務端。每次呼叫服務端都取一張新票證。
  */
 export const LOBBY_GAME_ID = 'spire';
-export const LOBBY_ORIGIN = (process.env.REACT_APP_LOBBY_ORIGIN || 'https://game.yanchen.app').replace(/\/+$/, '');
-export const SPIRE_API = (process.env.REACT_APP_SPIRE_API || '').replace(/\/+$/, '');
+export const LOBBY_ORIGIN = (import.meta.env.VITE_LOBBY_ORIGIN || 'https://game.yanchen.app').replace(/\/+$/, '');
+export const SPIRE_API = (import.meta.env.VITE_SPIRE_API || '').replace(/\/+$/, '');
 
 export class LobbyApiError extends Error {
   constructor(status, message) {

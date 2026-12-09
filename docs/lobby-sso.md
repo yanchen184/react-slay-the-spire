@@ -49,12 +49,12 @@
 
 | 名稱 | 位置 | 本機實測 | 正式 |
 |---|---|---|---|
-| `REACT_APP_LOBBY_ORIGIN` | 前端建置環境變數 | `http://localhost:8799` | `https://game.yanchen.app` |
-| `REACT_APP_SPIRE_API` | 前端建置環境變數 | `http://localhost:8794` | `https://spire.yanchen.app`（`.env.production`） |
+| `VITE_LOBBY_ORIGIN` | 前端建置環境變數 | `http://localhost:8799` | `https://game.yanchen.app` |
+| `VITE_SPIRE_API` | 前端建置環境變數 | `http://localhost:8794` | `https://spire.yanchen.app`（`.env.production`） |
 | `LOBBY_ORIGIN` | `server/wrangler.toml` `[vars]` | `http://localhost:8799` | `https://game.yanchen.app` |
 | `ALLOWED_ORIGINS` | `server/wrangler.toml` `[vars]`，逗號分隔 | `http://localhost:3175` | `https://spire.yanchen.app` |
 
-沒設 `REACT_APP_SPIRE_API` 時不顯示模式切換，畫面與原本相同；`REACT_APP_LOBBY_ORIGIN` 沒設時用 `https://game.yanchen.app`。
+沒設 `VITE_SPIRE_API` 時不顯示模式切換，畫面與原本相同；`VITE_LOBBY_ORIGIN` 沒設時用 `https://game.yanchen.app`。
 
 ## 本機實測
 
@@ -72,7 +72,7 @@
 |---|---|
 | 網址 | https://spire.yanchen.app/（預設大廳帳號模式；本機遊玩 `#local`） |
 | Worker | `spire`（`server/wrangler.toml`），自訂網域 spire.yanchen.app；`/api/*` 走驗票，其他路徑回 `build/` 靜態檔 |
-| 前端變數 | `.env.production` 的 `REACT_APP_SPIRE_API=https://spire.yanchen.app` |
+| 前端變數 | `.env.production` 的 `VITE_SPIRE_API=https://spire.yanchen.app` |
 | 大廳登記 | game-lobby `src/games.json` 的 `spire`：`status` 為 `live`，`url` 為 `https://spire.yanchen.app/`，`origins` 為 `https://spire.yanchen.app` |
 | 正式實測 | `node tests/lobby/prod-verify.mjs <截圖目錄> desktop [card]`（手機改 `mobile`）：大廳註冊 → 進遊戲 → 打完一局 → 登出；`card` 從大廳卡片點進；設 `SPIRE_PROD_EMAIL` 改登入既有帳號（大廳每個來源一小時最多註冊 10 次） |
 | 部署指令 | `npm run deploy`（建置後在 `server/` 跑 `wrangler deploy`） |

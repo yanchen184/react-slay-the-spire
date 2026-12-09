@@ -28,7 +28,7 @@ function LobbyApp({ tabs }) {
   );
 }
 
-/** 沒設定 REACT_APP_SPIRE_API 時只有本機模式，畫面與原本相同。 */
+/** 沒設定 VITE_SPIRE_API 時只有本機模式，畫面與原本相同。 */
 export default function GameShell() {
   const [mode, setMode] = useState(currentMode);
 

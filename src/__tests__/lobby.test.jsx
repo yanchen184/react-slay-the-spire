@@ -4,7 +4,7 @@ import GameShell from '../lobby/GameShell';
 import { ACTION_TYPES, gameReducer, initialState, pileCounts } from '../game/reducer';
 import * as client from '../lobby/lobbyClient';
 
-jest.mock('../lobby/lobbyClient', () => {
+vi.mock('../lobby/lobbyClient', () => {
   class LobbyApiError extends Error {
     constructor(status, message) {
       super(message);
@@ -13,13 +13,14 @@ jest.mock('../lobby/lobbyClient', () => {
   }
   return {
     SPIRE_API: 'http://api.test',
+    LOBBY_ORIGIN: 'http://lobby.test',
     LobbyApiError,
-    lobbySession: jest.fn(),
-    fetchMe: jest.fn(),
-    newRun: jest.fn(),
-    sendAction: jest.fn(),
-    goToLobbyLogin: jest.fn(() => Promise.resolve()),
-    lobbyLogout: jest.fn(() => Promise.resolve()),
+    lobbySession: vi.fn(),
+    fetchMe: vi.fn(),
+    newRun: vi.fn(),
+    sendAction: vi.fn(),
+    goToLobbyLogin: vi.fn(() => Promise.resolve()),
+    lobbyLogout: vi.fn(() => Promise.resolve()),
     describeError: (error) => error.message,
   };
 });
